@@ -5,8 +5,8 @@ class BattleScreen:
         # 初始化戰鬥畫面的狀態和變數
         pass
 
-    def handle_events(self):
-        # 處理戰鬥畫面的使用者輸入事件
+    def register_events(self):
+        # 處理戰鬥畫面的事件
         pass
 
     def update(self):
