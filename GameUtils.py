@@ -1,2 +1,8 @@
 import pygame as pg
-from os import getcwd
+
+from EventSystem import *
+from UserInput import *
+
+from InitialScene import *
+from MapScene import *
+from BattleScene import *

@@ -1,4 +1,3 @@
-from GameUtils import pg
 
 class EventSystem:
     def __init__(self):
@@ -12,11 +11,10 @@ class EventSystem:
 
     def trigger_event(self, event_type, **kwargs):
         self.events.append([event_type, kwargs])
-    
+        
     def handle_events(self):
         for event in self.events:
             event_type, parms = event
             for handler_func in self.event_handlers[event_type]:
                 handler_func(parms)
         self.events = [] # release events
-eventSystem = EventSystem()
