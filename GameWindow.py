@@ -1,7 +1,7 @@
 from GameUtils import *
 
 class GameWindow:
-    def __init__(self, game_name:str = '', directory:str =  '') -> None:
+    def __init__(self, paths: dict, game_name:str = '') -> None:
         pg.init()
         pg.display.set_caption(game_name)
         
@@ -12,10 +12,13 @@ class GameWindow:
         self.userInput = UserInput()
         
         # Scenes
-        self.init_menu = InitialScene(self.screen, self.eventSystem)
+        self.scene = 0
+        self.scenes = {
+            0: InitialScene(self.screen, self.eventSystem, paths),
+            }
     
-    def handle_events(self):
-        # 處理使用者輸入事件
+    def register_events(self):
+        self.eventSystem.register_event_handler('change_sence', )
         pass
 
     def update(self):
@@ -25,10 +28,15 @@ class GameWindow:
             pg.quit()
             return False
         
-        self.init_menu.update(input)
+        # Build for Screen Render
+        self.screen.fill((12, 12, 12))
+        self.scenes[self.scene].build(input)
+        
+        # Event Handle
         self.eventSystem.handle_events()
+        
+        # Display Update
+        #pygame.display.flip() # OpenGL
+        pg.display.update() # Pysuf
+        
         return True
-
-    def render(self):
-        # 渲染當前畫面
-        pass
