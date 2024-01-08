@@ -2,6 +2,7 @@ from GameWindow import *
 from os import getcwd
 from os.path import join, exists
 
+fps = 40
 gameDataFolder = 'Game_Data'
 sourceGraphFolder = 'Graph'
 directory = getcwd()
@@ -26,5 +27,5 @@ if __name__ == '__main__':
     if complete:
         display_window = GameWindow(game_name='Slay The Empire', paths=GamePaths)
         while display_window.update():
-            display_window.clock.tick(40)
+            display_window.deltaTime = display_window.clock.tick(fps) / 1000
         exit(0)

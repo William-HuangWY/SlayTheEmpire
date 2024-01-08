@@ -19,13 +19,13 @@ class InitialScene:
         # 處理初始畫面的事件
         pass
 
-    def build(self, input):
+    def build(self, input, deltaTime):
         # 更新初始畫面的狀態
         if input[0] == 1:
             print(1, input[1])
         if input[0] == -1:
             print(-1, input[1])
-        
+            
         self.render()
 
     def render(self):

@@ -5,9 +5,10 @@ class GameWindow:
         pg.init()
         pg.display.set_caption(game_name)
         
-        self.clock = pg.time.Clock() # 1920x1080
         self.screen = pg.display.set_mode((1920, 1080), 0) # NOTRESIZABLE
-        
+        self.clock = pg.time.Clock() # 1920x1080
+        self.deltaTime = 0
+                
         self.eventSystem = EventSystem()
         self.userInput = UserInput()
         
@@ -18,7 +19,7 @@ class GameWindow:
             }
     
     def register_events(self):
-        self.eventSystem.register_event_handler('change_sence', )
+        # self.eventSystem.register_event_handler('change_sence', )
         pass
 
     def update(self):
@@ -30,7 +31,7 @@ class GameWindow:
         
         # Build for Screen Render
         self.screen.fill((12, 12, 12))
-        self.scenes[self.scene].build(input)
+        self.scenes[self.scene].build(input, self.deltaTime)
         
         # Event Handle
         self.eventSystem.handle_events()
