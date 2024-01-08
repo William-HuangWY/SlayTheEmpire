@@ -6,6 +6,7 @@ class MapScene:
         self.screen = screen
         self.eventSys = eventSystem
         self.paths = paths
+        self.wd_lim, self.ht_lim = screen.get_size()
         
         self.register_events()
 
