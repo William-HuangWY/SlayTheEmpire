@@ -25,12 +25,16 @@ class GameWindow:
             0: InitialScene(self.screen, self.eventSystem, paths),
             }
     
+        self.register_events()
+        
     def register_events(self):
-        # self.eventSystem.register_event_handler('change_sence', )
-        pass
+        self.eventSystem.register_event_handler('switch_sence', self.switch_sence)
+    
+    def switch_sence(self, kwargs: dict):
+        self.scene = kwargs['index']
 
     def update(self):
-        # 更新遊戲狀態
+        # Update Screen Window 
         input = self.userInput.get_input() #;print(input)
         if input[0] == self.userInput.QUIT:
             pg.quit()

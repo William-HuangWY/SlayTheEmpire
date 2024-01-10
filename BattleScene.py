@@ -11,7 +11,6 @@ class BattleScene:
         self.register_events()
 
     def register_events(self):
-        # 處理戰鬥畫面的事件
         pass
     
     def build(self, input):

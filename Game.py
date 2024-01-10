@@ -4,7 +4,7 @@ from os.path import join, exists
 from tkinter import messagebox
 
 fps = 40
-gameDataFolder = 'Game_Data'
+gameDataFolder = 'Assets'
 sourceGraphFolder = 'Graph'
 directory = getcwd()
 directory = directory if exists(join(directory, gameDataFolder)) else ''

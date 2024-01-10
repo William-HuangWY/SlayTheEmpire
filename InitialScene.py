@@ -2,7 +2,7 @@ from GameUtils import pg
 
 class InitialScene:
     def __init__(self, screen:pg.surface, eventSystem, paths):
-        # 初始化初始畫面的狀態和變數
+        # Welcome page includes MenuUi and Anim
         self.screen = screen
         self.eventSys = eventSystem
         self.paths = paths
@@ -18,7 +18,6 @@ class InitialScene:
         self.register_events()
 
     def register_events(self):
-        # 處理初始畫面的事件
         pass
 
     def build(self, input, deltaTime):
@@ -27,7 +26,7 @@ class InitialScene:
             print(1, input[1])
         if input[0] == -1:
             print(-1, input[1])
-        
+
         # Update effect positons
         shift = 100
         for i in range(len(self.cloudEffects)):

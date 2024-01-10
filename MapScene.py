@@ -11,7 +11,6 @@ class MapScene:
         self.register_events()
 
     def register_events(self):
-        # 處理地圖路線畫面的事件
         pass
 
     def build(self, input):
