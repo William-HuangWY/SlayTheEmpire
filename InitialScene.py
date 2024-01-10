@@ -1,4 +1,5 @@
 from GameUtils import pg
+from GameUtils import UI
 
 class InitialScene:
     def __init__(self, screen:pg.surface, eventSystem, paths):
@@ -8,7 +9,11 @@ class InitialScene:
         self.paths = paths
         self.wd_lim, self.ht_lim = screen.get_size()
         
+        title = 'Slay The Empire'
         self.bg = pg.image.load(self.paths['InitialSceneBG']).convert()
+        self.title = UI.Text(title, (100, 100), (1000, 110), padx=1, fg=(224, 224, 42))
+        self.title_ = UI.Text(title, (110, 110), (980, 105), padx=1, fg=(104, 52, 52))
+        
         self.cloudEffects = [pg.image.load(self.paths['CloudEffect1']).convert_alpha(),
                             pg.image.load(self.paths['CloudEffect2']).convert_alpha(),
                             pg.image.load(self.paths['CloudEffect3']).convert_alpha()]
@@ -44,5 +49,6 @@ class InitialScene:
         self.screen.blit(self.bg, (0, 0))
         for i in range(len(self.cloudEffects)):
             self.screen.blit(self.cloudEffects[i], self.cloudEffects_pos[i])
-        
-        pass
+            
+        self.title_.draw(self.screen)
+        self.title.draw(self.screen)

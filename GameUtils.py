@@ -588,4 +588,4 @@ class UI:
                         if alloc[row][col]: pg.draw.rect(screen, self.fg, self.rects[i][f'{row}:{col}'])
                         elif self.bg is not None: pg.draw.rect(screen, self.bg, self.rects[i][f'{row}:{col}'])
 
-# UI.Text('tuvwxyz ,?!.+', (100, 200), (500, 50), padx=10)
+# UI.Text('example', (0, 0), (700, 70), padx=10)
