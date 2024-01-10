@@ -1,4 +1,11 @@
-from GameUtils import *
+from GameUtils import pg
+
+from EventSystem import *
+from UserInput import *
+
+from InitialScene import *
+from MapScene import *
+from BattleScene import *
 
 class GameWindow:
     def __init__(self, paths: dict, game_name:str = '') -> None:

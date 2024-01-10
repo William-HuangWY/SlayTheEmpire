@@ -41,7 +41,7 @@ class InitialScene:
         self.render()
 
     def render(self):
-        # 渲染初始畫面
+        "render all units"
         self.screen.blit(self.bg, (0, 0))
         for i in range(len(self.cloudEffects)):
             self.screen.blit(self.cloudEffects[i], self.cloudEffects_pos[i])
