@@ -619,7 +619,7 @@ class UI:
             self.rects = rects
         
         def listen():
-            print(pg.mouse.get_pos())
+            print(pg.mouse.get_pos()) #######################
             
         def draw(self, screen: pg.surface):
             pg.draw.rect(screen, self.shade, self.rects[0]) # 0: shade
