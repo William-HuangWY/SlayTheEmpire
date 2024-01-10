@@ -588,4 +588,45 @@ class UI:
                         if alloc[row][col]: pg.draw.rect(screen, self.fg, self.rects[i][f'{row}:{col}'])
                         elif self.bg is not None: pg.draw.rect(screen, self.bg, self.rects[i][f'{row}:{col}'])
 
+    class Button:
+        def __init__(self, text: str, place: tuple[float, float],
+                     size: tuple[float, float],
+                     bg:tuple[int, int, int] = (0, 0, 0),
+                     fg:tuple[int, int, int] = (255, 255, 255),
+                     shade: tuple[int, int, int] = (48, 48, 48),
+                     text_padx:int = 0) -> None:
+            
+            self.text = text
+            self.place = place
+            self.size = size
+            
+            self.bg = bg
+            self.fg = fg
+            self.shade = shade
+            self.text_padx = text_padx
+            self.build_rects()
+            
+        def build_rects(self):
+            dx, dy = self.place
+            wd, ht = self.size
+            padx, pady = wd / 25, ht / 25
+            rects = list()
+            rects.append(pg.Rect(self.place, (wd, ht))) # 0: shade
+            rects.append(pg.Rect((dx + padx, dy + pady), (wd - 2 * padx, ht - 5 * pady))) # 1: outline
+            rects.append(pg.Rect((dx + 2 * padx, dy + 2 * pady), (wd - 4 * padx, ht - 7 * pady))) # 2: text cover
+            rects.append(UI.Text(self.text, (dx + 3 * padx, dy + 3 * pady), (wd - 6 * padx, ht - 9 * pady),
+                                 self.bg, self.fg, self.text_padx)) # -1: inner text
+            self.rects = rects
+        
+        def listen():
+            print(pg.mouse.get_pos())
+            
+        def draw(self, screen: pg.surface):
+            pg.draw.rect(screen, self.shade, self.rects[0]) # 0: shade
+            outer_rect = pg.draw.rect(screen, self.fg, self.rects[1]) # 1: outline
+            pg.draw.rect(screen, self.bg, self.rects[2]) # 1: text cover
+            self.rects[-1].draw(screen)# -1: inner text
+            return outer_rect
+        
 # UI.Text('example', (0, 0), (700, 70), padx=10)
+# UI.Button('example', (0, 0), (400, 100), text_padx=1)
