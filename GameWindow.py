@@ -20,9 +20,9 @@ class GameWindow:
         self.userInput = UserInput()
         
         # Scenes
-        self.scene = 0
+        self.scene = 'Initial'
         self.scenes = {
-            0: InitialScene(self.screen, self.eventSystem, paths),
+            'Initial': InitialScene(self.screen, self.eventSystem, paths),
             }
     
         self.register_events()
@@ -35,14 +35,15 @@ class GameWindow:
 
     def update(self):
         # Update Screen Window 
-        input = self.userInput.get_input() #;print(input)
+        input = self.userInput.get_input()
         if input[0] == self.userInput.QUIT:
             pg.quit()
             return False
         
         # Build for Screen Render
         self.screen.fill((12, 12, 12))
-        self.scenes[self.scene].build(input, self.deltaTime)
+        active = self.scenes[self.scene].build(input, self.deltaTime)
+        if not active: return False
         
         # Event Handle
         self.eventSystem.handle_events()

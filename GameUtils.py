@@ -1,4 +1,5 @@
 import pygame as pg
+from typing import Callable
 
 class UI:
     def __init__() -> None:
@@ -12,9 +13,9 @@ class UI:
                      padx:int = 0) -> None:
             
             self.text = text
+            self.fg = fg
             self.bg = bg
             if bg == (-1, -1, -1): self.bg = None
-            self.fg = fg
             self.padx = padx
             self.len_rects = len(text)
             self.rect_wd = size[0] / len(text)
@@ -594,16 +595,29 @@ class UI:
                      bg:tuple[int, int, int] = (0, 0, 0),
                      fg:tuple[int, int, int] = (255, 255, 255),
                      shade: tuple[int, int, int] = (48, 48, 48),
-                     text_padx:int = 0) -> None:
+                     highlight_fg:tuple[int, int, int] = (0, 128, 255),
+                     highlight_bg:tuple[int, int, int] = (196, 196, 196),
+                     hide_fg:tuple[int, int, int] = (172, 172, 172),
+                     hide_bg:tuple[int, int, int] = (134, 114, 114),
+                     text_padx:int = 0,
+                     func: Callable[..., None] = None,
+                     args: tuple = ()) -> None:
             
             self.text = text
             self.place = place
             self.size = size
-            
-            self.bg = bg
             self.fg = fg
-            self.shade = shade
+            self.bg = bg
             self.text_padx = text_padx
+            self.high_fg = highlight_fg
+            self.high_bg = highlight_bg
+            self.low_fg = hide_fg
+            self.low_bg = hide_bg
+            self.shade = shade
+            
+            self.pressed = False
+            self.func = func
+            self.args = args
             self.build_rects()
             
         def build_rects(self):
@@ -618,15 +632,37 @@ class UI:
                                  self.bg, self.fg, self.text_padx)) # -1: inner text
             self.rects = rects
         
-        def listen():
-            print(pg.mouse.get_pos()) #######################
+        def on_click(self):
+            if self.func is not None:
+                  if self.args is not None: self.func(*self.args)
+                  else: self.func()
+              
+        def draw(self, screen: pg.surface, state:str = 'enable'):
+            self.state = state
+            match state:
+                  case 'enable':
+                        collid = self.rects[1].collidepoint(pg.mouse.get_pos())
+                        pressed = pg.mouse.get_pressed()[0]
+                        c_fg, c_bg = self.fg, self.bg
+                        if collid: c_fg, c_bg = self.high_fg, self.high_bg
+                        if self.pressed and not pressed: self.on_click()
+                        self.pressed = pressed
+                        pg.draw.rect(screen, self.shade, self.rects[0]) # 0: shade
+                        pg.draw.rect(screen, c_fg, self.rects[1]) # 1: outline
+                        pg.draw.rect(screen, c_bg, self.rects[2]) # 1: text cover
+                        self.rects[-1].fg, self.rects[-1].bg = c_fg, c_bg
+                        self.rects[-1].draw(screen)# -1: inner text
+                  case 'readonly': # (no highlight、not clickable)
+                        pg.draw.rect(screen, self.shade, self.rects[0]) # 0: shade
+                        pg.draw.rect(screen, self.fg, self.rects[1]) # 1: outline
+                        pg.draw.rect(screen, self.bg, self.rects[2]) # 1: text cover
+                        self.rects[-1].draw(screen)# -1: inner text
+                  case 'disable': # (dim、not clickable)
+                        pg.draw.rect(screen, self.shade, self.rects[0]) # 0: shade
+                        pg.draw.rect(screen, self.low_fg, self.rects[1]) # 1: outline
+                        pg.draw.rect(screen, self.low_bg, self.rects[2]) # 1: text cover
+                        self.rects[-1].fg, self.rects[-1].bg = self.low_fg, self.low_bg
+                        self.rects[-1].draw(screen)# -1: inner text
             
-        def draw(self, screen: pg.surface):
-            pg.draw.rect(screen, self.shade, self.rects[0]) # 0: shade
-            outer_rect = pg.draw.rect(screen, self.fg, self.rects[1]) # 1: outline
-            pg.draw.rect(screen, self.bg, self.rects[2]) # 1: text cover
-            self.rects[-1].draw(screen)# -1: inner text
-            return outer_rect
-        
-# UI.Text('example', (0, 0), (700, 70), padx=10)
-# UI.Button('example', (0, 0), (400, 100), text_padx=1)
+# UI.Text('example', (0, 0), (200, 200), padx=10)
+# UI.Button('example', (0, 0), (400, 200), text_padx=1)

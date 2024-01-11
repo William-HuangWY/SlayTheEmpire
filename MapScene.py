@@ -17,6 +17,7 @@ class MapScene:
         # 更新地圖路線畫面的狀態
         
         self.render()
+        return True
 
     def render(self):
         # 渲染地圖路線畫面

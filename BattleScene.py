@@ -17,6 +17,7 @@ class BattleScene:
         # 更新戰鬥畫面的狀態
         
         self.render()
+        return True
 
     def render(self):
         # 渲染戰鬥畫面

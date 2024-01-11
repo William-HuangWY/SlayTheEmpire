@@ -3,34 +3,44 @@ from GameUtils import UI
 
 class InitialScene:
     def __init__(self, screen:pg.surface, eventSystem, paths):
-        # Welcome page includes MenuUi and Anim
+        '''Welcome page includes MenuUi and Anim'''
         self.screen = screen
         self.eventSys = eventSystem
         self.paths = paths
         self.wd_lim, self.ht_lim = screen.get_size()
         
+        # UI
         title = 'Slay The Empire'
         self.bg = pg.image.load(self.paths['InitialSceneBG']).convert()
         self.title = UI.Text(title, (100, 100), (1000, 110), padx=4, fg=(224, 224, 42))
         self.title_ = UI.Text(title, (110, 110), (980, 105), padx=4, fg=(104, 52, 52))
-        # (204, 102, 52), (212, 212, 212), (100, 42, 42),
+        
+        self.start_btn = UI.Button('START', (105, 320), (280, 100), bg=(204, 102, 52), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: None) #lambda: external_function(arg1, arg2))
+        self.continue_btn = UI.Button('CONTINUE', (90, 500), (460, 100), bg=(180, 180, 40), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: None)
+        self.option_btn = UI.Button('OPTION', (100, 700), (340, 100), bg=(164, 164, 164), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: None)
+        self.quit_btn = UI.Button('QUIT', (115, 880), (220, 100), bg=(144, 42, 42), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.quit_game())
+        
         self.cloudEffects = [pg.image.load(self.paths['CloudEffect1']).convert_alpha(),
                             pg.image.load(self.paths['CloudEffect2']).convert_alpha(),
                             pg.image.load(self.paths['CloudEffect3']).convert_alpha()]
         for suf in self.cloudEffects: suf.set_alpha(200)
         self.cloudEffects_pos = [(900, 50), (40, 400), (600, 750)]
         self.cloudEffects_speed = [-80, 40, -70]
+        
+        # event registering
+        self.game_active = True
         self.register_events()
 
     def register_events(self):
         pass
-
+    
+    def quit_game(self):
+        self.game_active = False
+        
     def build(self, input, deltaTime):
-        # 更新初始畫面的狀態
-        if input[0] == 1:
-            print(1, input[1])
-        if input[0] == -1:
-            print(-1, input[1])
+        '''build all logic and effect movement''' 
+        if input[0] == 1: print(1, input[1])
+        if input[0] == -1: print(-1, input[1])
 
         # Update effect positons
         shift = 100
@@ -43,12 +53,18 @@ class InitialScene:
             self.cloudEffects_pos[i] = (pos_x + move_speed * deltaTime, pos_y)
         
         self.render()
+        return self.game_active
 
     def render(self):
-        "render all units"
+        '''render all units'''
         self.screen.blit(self.bg, (0, 0))
         for i in range(len(self.cloudEffects)):
             self.screen.blit(self.cloudEffects[i], self.cloudEffects_pos[i])
             
         self.title_.draw(self.screen)
         self.title.draw(self.screen)
+        
+        self.start_btn.draw(self.screen, state='enable')
+        self.continue_btn.draw(self.screen, state='disable')
+        self.option_btn.draw(self.screen, state='readonly')
+        self.quit_btn.draw(self.screen, state='enable')
