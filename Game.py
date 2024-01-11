@@ -8,7 +8,7 @@ gameDataFolder = 'Assets'
 sourceGraphFolder = 'Graph'
 directory = getcwd()
 directory = directory if exists(join(directory, gameDataFolder)) else ''
-    
+
 GamePaths = {
     'GameDataFolder': join(directory, gameDataFolder),
     'InitialSceneBG': join(directory, gameDataFolder, sourceGraphFolder, 'InitialScenceBG.png'),

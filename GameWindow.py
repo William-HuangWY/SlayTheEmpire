@@ -3,6 +3,7 @@ from GameUtils import pg
 from EventSystem import *
 from UserInput import *
 
+from TransitionAnim import *
 from InitialScene import *
 from MapScene import *
 from BattleScene import *
@@ -12,7 +13,8 @@ class GameWindow:
         pg.init()
         pg.display.set_caption(game_name)
         
-        self.screen = pg.display.set_mode((1920, 1080), 0) # NOTRESIZABLE
+        self.size = (1920, 1080)
+        self.screen = pg.display.set_mode(self.size, 0) # NOTRESIZABLE
         self.clock = pg.time.Clock() # 1920x1080
         self.deltaTime = 0
                 
@@ -29,10 +31,14 @@ class GameWindow:
         
     def register_events(self):
         self.eventSystem.register_event_handler('switch_sence', self.switch_sence)
+        self.eventSystem.register_event_handler('switch_sence_instant', self.switch_sence_instant)
     
     def switch_sence(self, kwargs: dict):
         self.scene = kwargs['index']
 
+    def switch_sence_instant(self, kwargs: dict):
+        self.scene = kwargs['index']
+        
     def update(self):
         # Update Screen Window 
         input = self.userInput.get_input()
@@ -41,7 +47,7 @@ class GameWindow:
             return False
         
         # Build for Screen Render
-        self.screen.fill((12, 12, 12))
+        self.screen.fill((232, 232, 232))
         active = self.scenes[self.scene].build(input, self.deltaTime)
         if not active: return False
         

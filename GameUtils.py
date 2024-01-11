@@ -645,7 +645,7 @@ class UI:
                         pressed = pg.mouse.get_pressed()[0]
                         c_fg, c_bg = self.fg, self.bg
                         if collid: c_fg, c_bg = self.high_fg, self.high_bg
-                        if self.pressed and not pressed: self.on_click()
+                        if self.pressed and not pressed and collid: self.on_click()
                         self.pressed = pressed
                         pg.draw.rect(screen, self.shade, self.rects[0]) # 0: shade
                         pg.draw.rect(screen, c_fg, self.rects[1]) # 1: outline
