@@ -13,7 +13,7 @@ class MapScene:
     def register_events(self):
         pass
 
-    def build(self, input):
+    def build(self, input, deltaTime):
         # 更新地圖路線畫面的狀態
         
         self.render()

@@ -15,6 +15,7 @@ GamePaths = {
     'CloudEffect1': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud1.png'),
     'CloudEffect2': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud2.png'),
     'CloudEffect3': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud3.png'),
+    'TorchSprite': join(directory, gameDataFolder, sourceGraphFolder, 'TorchSprite.png'),
 }
 
 if __name__ == '__main__':

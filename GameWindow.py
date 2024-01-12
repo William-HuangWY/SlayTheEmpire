@@ -20,11 +20,15 @@ class GameWindow:
                 
         self.eventSystem = EventSystem()
         self.userInput = UserInput()
+        self.paths = paths
         
         # Scenes
         self.scene = 'Initial'
         self.scenes = {
             'Initial': InitialScene(self.screen, self.eventSystem, paths),
+            'MapSence': MapScene(self.screen, self.eventSystem, paths),
+            
+            'Transition': None,
             }
     
         self.register_events()
@@ -34,7 +38,8 @@ class GameWindow:
         self.eventSystem.register_event_handler('switch_sence_instant', self.switch_sence_instant)
     
     def switch_sence(self, kwargs: dict):
-        self.scene = kwargs['index']
+        self.scene = 'Transition'
+        self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], 3.0)
 
     def switch_sence_instant(self, kwargs: dict):
         self.scene = kwargs['index']

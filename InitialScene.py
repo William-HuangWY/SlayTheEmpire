@@ -15,8 +15,8 @@ class InitialScene:
         self.title = UI.Text(title, (100, 100), (1000, 110), padx=4, fg=(224, 224, 42))
         self.title_ = UI.Text(title, (110, 110), (980, 105), padx=4, fg=(104, 52, 52))
         
-        self.start_btn = UI.Button('START', (105, 320), (280, 100), bg=(204, 102, 52), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: None) #lambda: external_function(arg1, arg2))
-        self.continue_btn = UI.Button('CONTINUE', (90, 500), (460, 100), bg=(180, 180, 40), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: None)
+        self.start_btn = UI.Button('START', (105, 320), (280, 100), bg=(204, 102, 52), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.start_game())
+        self.continue_btn = UI.Button('CONTINUE', (90, 500), (460, 100), bg=(180, 180, 40), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.start_game(load_data=True))
         self.option_btn = UI.Button('OPTION', (100, 700), (340, 100), bg=(164, 164, 164), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: None)
         self.quit_btn = UI.Button('QUIT', (115, 880), (220, 100), bg=(144, 42, 42), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.quit_game())
         
@@ -33,6 +33,10 @@ class InitialScene:
 
     def register_events(self):
         pass
+    
+    def start_game(self, load_data:bool = False):
+        # if load_data:
+        self.eventSys.trigger_event('switch_sence', index='MapSence')
     
     def quit_game(self):
         self.game_active = False

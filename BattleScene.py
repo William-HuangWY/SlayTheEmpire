@@ -13,7 +13,7 @@ class BattleScene:
     def register_events(self):
         pass
     
-    def build(self, input):
+    def build(self, input, deltaTime):
         # 更新戰鬥畫面的狀態
         
         self.render()
