@@ -21,4 +21,5 @@ class MapScene:
 
     def render(self):
         # 渲染地圖路線畫面
+        self.screen.fill((165, 175, 100))
         pass

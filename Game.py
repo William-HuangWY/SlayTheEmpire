@@ -10,8 +10,10 @@ directory = getcwd()
 directory = directory if exists(join(directory, gameDataFolder)) else ''
 
 GamePaths = {
+    # 'info': join(directory, gameDataFolder, '_info_.db'),
     'GameDataFolder': join(directory, gameDataFolder),
     'InitialSceneBG': join(directory, gameDataFolder, sourceGraphFolder, 'InitialScenceBG.png'),
+    'TransitionBG': join(directory, gameDataFolder, sourceGraphFolder, 'TransitionBG.png'),
     'CloudEffect1': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud1.png'),
     'CloudEffect2': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud2.png'),
     'CloudEffect3': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud3.png'),

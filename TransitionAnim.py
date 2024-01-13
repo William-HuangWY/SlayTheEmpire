@@ -11,6 +11,9 @@ class TransitionAnim:
         self.lifetime = lifetime
         self.time_elapse = 0.0
         
+        # Bg
+        self.bg = pg.image.load(self.paths['TransitionBG']).convert()
+        
         # Torch
         num_x, num_y = 6, 2
         self.torch_clip = [0.0, 6.0] # index, max_index
@@ -19,41 +22,44 @@ class TransitionAnim:
         TorchSprite = pg.image.load(self.paths['TorchSprite']).convert_alpha() # 1920*640
         sprite_wd, sprite_ht = TorchSprite.get_size()
         sprite_sz = (sprite_wd // num_x, sprite_ht // num_y)
-        self.torch_pos = (resolution[0] // 2 - sprite_sz[0] // 2 - 15, resolution[1] // 2 - sprite_sz[1] // 2)
         
+        scale = 2
         for row in range(num_y):
             for col in range(num_x):
                 top_left_x = col * sprite_sz[0]
                 top_left_y = row * sprite_sz[1]
                 block_surface = TorchSprite.subsurface((top_left_x, top_left_y, sprite_sz[0], sprite_sz[1]))
+                block_surface = pg.transform.scale(block_surface, (sprite_sz[0] * scale, sprite_sz[1] * scale))
                 self.torch_blocks.append(block_surface)
                 
-        # ♥
+        sprite_sz = tuple([i * scale for i in sprite_sz])
+        self.torch_pos = (resolution[0] // 2 - sprite_sz[0] // 2 + 50, resolution[1] // 2 - sprite_sz[1] // 2 - 46)
+        
+        # loading BarRect
+        self.bar_origin_wd = 660
+        self.Bar_sz = (660, 16)
+        self.Bar_pos = (632, 698)
+        
+        # pepper salt
         # ...
         
-        # Timestamps
-        self.timestamp1 = lifetime * 1 / 3
-        self.timestamp2 = lifetime * 2 / 3
-        
-        
     def build(self, input, deltaTime):
+        '''build all logic and sprite index'''
         self.time_elapse += deltaTime
-        
-        if self.time_elapse <= self.timestamp1: # door open
-            pass
-        elif self.time_elapse <= self.timestamp2: # None
-            pass
-        elif self.time_elapse <= self.lifetime: # door close
-            pass
-        else: self.eventSys.trigger_event('switch_sence_instant', index=self.next_sence)
+        shift_x = self.bar_origin_wd * (deltaTime / self.lifetime)
+        self.Bar_sz = (self.Bar_sz[0] - shift_x, self.Bar_sz[1])
+        self.Bar_pos = (self.Bar_pos[0] + shift_x, self.Bar_pos[1])
         
         self.render()
-        self.torch_clip[0] = 0.0 if self.torch_clip[0] >= self.torch_clip[1] -1.0 else self.torch_clip[0] + (deltaTime / 0.135)
+        self.torch_clip[0] = 0.0 if self.torch_clip[0] >= self.torch_clip[1] -1.0 else self.torch_clip[0] + deltaTime * 8
+        if self.time_elapse >= self.lifetime: self.eventSys.trigger_event('switch_sence_instant', index=self.next_sence)
         
         return True
     
     def render(self):
         '''render all units'''
-        self.screen.fill((16, 16, 16))
+        self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.torch_blocks[int(self.torch_clip[0])], self.torch_pos) # torch light
         self.screen.blit(self.torch_blocks[int(self.torch_clip[0] + 6)], self.torch_pos) # torch
+        pg.draw.rect(self.screen, (136, 136, 136), pg.Rect(self.Bar_pos, self.Bar_sz)) # bar
+            

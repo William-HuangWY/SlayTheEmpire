@@ -1,4 +1,4 @@
-from GameUtils import pg
+from GameUtils import pg, randint
 
 from EventSystem import *
 from UserInput import *
@@ -39,7 +39,7 @@ class GameWindow:
     
     def switch_sence(self, kwargs: dict):
         self.scene = 'Transition'
-        self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], 3.0)
+        self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 4))
 
     def switch_sence_instant(self, kwargs: dict):
         self.scene = kwargs['index']
