@@ -11,6 +11,10 @@ class TransitionAnim:
         self.lifetime = lifetime
         self.time_elapse = 0.0
         
+        # Overlay
+        self.alpha = 0
+        self.overlay = pg.Surface(screen.get_size(), pg.SRCALPHA)
+        
         # Bg
         self.bg = pg.image.load(self.paths['TransitionBG']).convert()
         
@@ -40,19 +44,26 @@ class TransitionAnim:
         self.Bar_sz = (660, 16)
         self.Bar_pos = (632, 698)
         
-        # pepper salt
+        # pepper salt (X)
         # ...
         
     def build(self, input, deltaTime):
         '''build all logic and sprite index'''
         self.time_elapse += deltaTime
+        
+        # Transparency
+        self.alpha -= deltaTime * 200
+        self.alpha = self.alpha if self.alpha >= 0 else 0
+        
         shift_x = self.bar_origin_wd * (deltaTime / self.lifetime)
         self.Bar_sz = (self.Bar_sz[0] - shift_x, self.Bar_sz[1])
         self.Bar_pos = (self.Bar_pos[0] + shift_x, self.Bar_pos[1])
         
         self.render()
         self.torch_clip[0] = 0.0 if self.torch_clip[0] >= self.torch_clip[1] -1.0 else self.torch_clip[0] + deltaTime * 8
-        if self.time_elapse >= self.lifetime: self.eventSys.trigger_event('switch_sence_instant', index=self.next_sence)
+        if self.time_elapse >= self.lifetime and self.time_elapse < self.lifetime + 1: self.alpha = self.alpha + deltaTime * 500
+        elif self.time_elapse >= self.lifetime + 1: self.eventSys.trigger_event('switch_sence_instant', index=self.next_sence)
+        self.alpha = self.alpha if self.alpha <= 255 else 255
         
         return True
     
@@ -62,4 +73,7 @@ class TransitionAnim:
         self.screen.blit(self.torch_blocks[int(self.torch_clip[0])], self.torch_pos) # torch light
         self.screen.blit(self.torch_blocks[int(self.torch_clip[0] + 6)], self.torch_pos) # torch
         pg.draw.rect(self.screen, (136, 136, 136), pg.Rect(self.Bar_pos, self.Bar_sz)) # bar
+        
+        self.overlay.fill((0, 0, 0, self.alpha))
+        self.screen.blit(self.overlay, (0, 0))
             

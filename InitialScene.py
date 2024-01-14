@@ -9,6 +9,10 @@ class InitialScene:
         self.paths = paths
         self.wd_lim, self.ht_lim = screen.get_size()
         
+        # Overlay
+        self.alpha = 255
+        self.overlay = pg.Surface((self.wd_lim, self.ht_lim), pg.SRCALPHA)
+        
         # UI
         title = 'Slay The Empire'
         self.bg = pg.image.load(self.paths['InitialSceneBG']).convert()
@@ -36,6 +40,8 @@ class InitialScene:
     
     def start_game(self, load_data:bool = False):
         # if load_data:
+        
+        self.alpha = 255
         self.eventSys.trigger_event('switch_sence', index='MapSence')
     
     def quit_game(self):
@@ -46,6 +52,10 @@ class InitialScene:
         if input[0] == 1: print(1, input[1])
         if input[0] == -1: print(-1, input[1])
 
+        # Transparency
+        self.alpha -= deltaTime * 200
+        self.alpha = self.alpha if self.alpha >= 0 else 0
+        
         # Update effect positons
         shift = 100
         for i in range(len(self.cloudEffects)):
@@ -72,3 +82,6 @@ class InitialScene:
         self.continue_btn.draw(self.screen, state='disable')
         self.option_btn.draw(self.screen, state='readonly')
         self.quit_btn.draw(self.screen, state='enable')
+        
+        self.overlay.fill((0, 0, 0, self.alpha))
+        self.screen.blit(self.overlay, (0, 0))
