@@ -2,7 +2,7 @@ from GameUtils import pg
 
 class MapScene:
     def __init__(self, screen:pg.surface, eventSystem, paths):
-        # 初始化地圖路線畫面的狀態和變數
+        '''Map generation and status'''
         self.screen = screen
         self.eventSys = eventSystem
         self.paths = paths

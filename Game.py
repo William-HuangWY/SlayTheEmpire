@@ -1,16 +1,20 @@
 from GameWindow import *
+from sys import exit
 from os import getcwd
 from os.path import join, exists
+from sqlite3 import connect
 from tkinter import messagebox
 
 fps = 40
+version = '0.0.0'
 gameDataFolder = 'Assets'
 sourceGraphFolder = 'Graph'
 directory = getcwd()
 directory = directory if exists(join(directory, gameDataFolder)) else ''
 
+GameStatus_tb = 'GAMESTATUS'
+Gamebuildin_tb = 'GAMEBUILDIN'
 GamePaths = {
-    # 'info': join(directory, gameDataFolder, '_info_.db'),
     'GameDataFolder': join(directory, gameDataFolder),
     'InitialSceneBG': join(directory, gameDataFolder, sourceGraphFolder, 'InitialScenceBG.png'),
     'TransitionBG': join(directory, gameDataFolder, sourceGraphFolder, 'TransitionBG.png'),
@@ -20,16 +24,52 @@ GamePaths = {
     'TorchSprite': join(directory, gameDataFolder, sourceGraphFolder, 'TorchSprite.png'),
 }
 
+def OpenTb(table_name, columns, db_name='GameSave.db'):
+    """Open Sqlite Table"""
+    conn = connect(join(directory, gameDataFolder, db_name))
+    find = conn.execute(f"SELECT name FROM sqlite_master WHERE type='table' AND name='{table_name}';")
+    find_result = find.fetchall()
+
+    if find_result:
+        return conn, True
+    elif columns:
+        columns_str = ', '.join([col + " TEXT" for col in columns[1:]])
+        conn.execute(f"CREATE TABLE IF NOT EXISTS {table_name} ({columns[0]} TEXT PRIMARY KEY{', ' + columns_str if columns_str else ''});")
+        return conn, False
+
 if __name__ == '__main__':
     complete = True
+    
+    # Check Resource
     for name, path in GamePaths.items():
         if not exists(path):
             messagebox.showwarning(title='Missing Source', message=f'Cannot find "{name}" !')
             complete = False
             break
+    
+    # Check Game Status
+    status_columns = ['Step', 'Level', 'Enter', 'Hp', 'Cards', 'Potions', 'Fragments']
+    GamePaths[GameStatus_tb], existed = OpenTb(GameStatus_tb, status_columns)
+    if not existed:
+        default_status = ['-1', '0', '0', '-1', '', '', '']
+        GamePaths[GameStatus_tb].execute(f"INSERT INTO {GameStatus_tb} ({', '.join(status_columns)}) VALUES ({', '.join(['?' for _ in default_status])});", list(default_status))
+        GamePaths[GameStatus_tb].commit()
         
+    # Check Game Buildin
+    buildin_columns = ['version']
+    GamePaths[Gamebuildin_tb], existed = OpenTb(Gamebuildin_tb, buildin_columns)
+    if not existed:
+        default_buildin = [version]
+        GamePaths[Gamebuildin_tb].execute(f"INSERT INTO {Gamebuildin_tb} ({', '.join(buildin_columns)}) VALUES ({', '.join(['?' for _ in default_buildin])});", list(default_buildin))
+        GamePaths[Gamebuildin_tb].commit()
+
+    # Game Loop
     if complete:
-        display_window = GameWindow(game_name='Slay The Empire', paths=GamePaths)
+        display_window = GameWindow(game_name=f'Slay The Empire v{version}', paths=GamePaths)
         while display_window.update():
             display_window.deltaTime = display_window.clock.tick(fps) / 1000
+            
+        # Close DB connections
+        GamePaths[GameStatus_tb].close()
+        GamePaths[Gamebuildin_tb].close()
         exit(0)

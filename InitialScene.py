@@ -48,7 +48,7 @@ class InitialScene:
         self.game_active = False
         
     def build(self, input, deltaTime):
-        '''build all logic and effect movement''' 
+        '''Build all logic and effect movement''' 
         if input[0] == 1: print(1, input[1])
         if input[0] == -1: print(-1, input[1])
 

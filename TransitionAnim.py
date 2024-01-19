@@ -47,7 +47,7 @@ class TransitionAnim:
         # pepper salt (X)
         # ...
         
-    def build(self, input, deltaTime):
+    def build(self, input, deltaTime, fadding:float = 1.0):
         '''build all logic and sprite index'''
         self.time_elapse += deltaTime
         
@@ -61,8 +61,8 @@ class TransitionAnim:
         
         self.render()
         self.torch_clip[0] = 0.0 if self.torch_clip[0] >= self.torch_clip[1] -1.0 else self.torch_clip[0] + deltaTime * 8
-        if self.time_elapse >= self.lifetime and self.time_elapse < self.lifetime + 1: self.alpha = self.alpha + deltaTime * 500
-        elif self.time_elapse >= self.lifetime + 1: self.eventSys.trigger_event('switch_sence_instant', index=self.next_sence)
+        if self.time_elapse >= self.lifetime and self.time_elapse < self.lifetime + fadding: self.alpha = self.alpha + deltaTime * 500
+        elif self.time_elapse >= self.lifetime + fadding: self.eventSys.trigger_event('switch_sence_instant', index=self.next_sence)
         self.alpha = self.alpha if self.alpha <= 255 else 255
         
         return True

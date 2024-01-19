@@ -2,6 +2,10 @@ import pygame as pg
 from typing import Callable
 from random import randint
 
+# class GameSave:
+#       def __init__(self) -> None:
+#            pass
+     
 class UI:
     def __init__() -> None:
         pass
