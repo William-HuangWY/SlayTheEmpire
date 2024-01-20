@@ -1,5 +1,6 @@
-from GameUtils import pg
+from GameUtils import pg, pd
 from GameUtils import UI
+from tkinter import messagebox
 
 class InitialScene:
     def __init__(self, screen:pg.surface, eventSystem, paths):
@@ -8,6 +9,7 @@ class InitialScene:
         self.eventSys = eventSystem
         self.paths = paths
         self.wd_lim, self.ht_lim = screen.get_size()
+        self.enable_load = True if int(pd.read_sql(f"SELECT * FROM GAMESTATUS", paths['GAMESTATUS'])['Step'][0]) >= 0 else False
         
         # Overlay
         self.alpha = 255
@@ -20,7 +22,7 @@ class InitialScene:
         self.title_ = UI.Text(title, (110, 110), (980, 105), padx=4, fg=(104, 52, 52))
         
         self.start_btn = UI.Button('START', (105, 320), (280, 100), bg=(204, 102, 52), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.start_game())
-        self.continue_btn = UI.Button('CONTINUE', (90, 500), (460, 100), bg=(180, 180, 40), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.start_game(load_data=True))
+        self.continue_btn = UI.Button('CONTINUE', (90, 500), (460, 100), bg=(180, 180, 40), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.start_game(load_save=True))
         self.option_btn = UI.Button('OPTION', (100, 700), (340, 100), bg=(164, 164, 164), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: None)
         self.quit_btn = UI.Button('QUIT', (115, 880), (220, 100), bg=(144, 42, 42), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.quit_game())
         
@@ -38,11 +40,25 @@ class InitialScene:
     def register_events(self):
         pass
     
-    def start_game(self, load_data:bool = False):
-        # if load_data:
+    def start_game(self, load_save:bool = False):
+        if load_save:
+            # ...
+            pass
+        else:
+            if self.enable_load:
+                confirm = messagebox.askyesno("Confirmation", "Are you sure to abandon last game save ?")
+                if confirm:
+                    columns = pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS']).columns
+                    default_status = ['-1', '1', '0', '-1', '0', '', '', '']
+                    self.paths['GAMESTATUS'].execute(f"DELETE FROM GAMESTATUS;")
+                    self.paths['GAMESTATUS'].commit()
+                    self.paths['GAMESTATUS'].execute(f"INSERT INTO GAMESTATUS ({', '.join(columns)}) VALUES ({', '.join(['?' for _ in columns])});", default_status)
+                    self.paths['GAMESTATUS'].commit()
+                else: return
         
         self.alpha = 255
         self.eventSys.trigger_event('switch_sence', index='MapSence')
+
     
     def quit_game(self):
         self.game_active = False
@@ -79,7 +95,7 @@ class InitialScene:
         self.title.draw(self.screen)
         
         self.start_btn.draw(self.screen, state='enable')
-        self.continue_btn.draw(self.screen, state='disable')
+        self.continue_btn.draw(self.screen, state='enable' if self.enable_load else 'disable')
         self.option_btn.draw(self.screen, state='readonly')
         self.quit_btn.draw(self.screen, state='enable')
         

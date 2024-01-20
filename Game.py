@@ -17,6 +17,7 @@ Gamebuildin_tb = 'GAMEBUILDIN'
 GamePaths = {
     'GameDataFolder': join(directory, gameDataFolder),
     'InitialSceneBG': join(directory, gameDataFolder, sourceGraphFolder, 'InitialScenceBG.png'),
+    'MenuBarBG': join(directory, gameDataFolder, sourceGraphFolder, 'MenuBarBG.png'),
     'TransitionBG': join(directory, gameDataFolder, sourceGraphFolder, 'TransitionBG.png'),
     'CloudEffect1': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud1.png'),
     'CloudEffect2': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud2.png'),
@@ -48,18 +49,18 @@ if __name__ == '__main__':
             break
     
     # Check Game Status
-    status_columns = ['Step', 'Level', 'Enter', 'Hp', 'Cards', 'Potions', 'Fragments']
+    status_columns = ['Step', 'Level', 'Enter', 'Hp', 'Money', 'Cards', 'Potions', 'Fragments']
     GamePaths[GameStatus_tb], existed = OpenTb(GameStatus_tb, status_columns)
     if not existed:
-        default_status = ['-1', '0', '0', '-1', '', '', '']
+        default_status = ['-1', '1', '0', '-1', '0', '', '', '']
         GamePaths[GameStatus_tb].execute(f"INSERT INTO {GameStatus_tb} ({', '.join(status_columns)}) VALUES ({', '.join(['?' for _ in default_status])});", list(default_status))
         GamePaths[GameStatus_tb].commit()
         
     # Check Game Buildin
-    buildin_columns = ['version']
+    buildin_columns = ['version', 'Level_0', 'Level_1', 'Level_2', 'Level_3', 'Level_4']
     GamePaths[Gamebuildin_tb], existed = OpenTb(Gamebuildin_tb, buildin_columns)
     if not existed:
-        default_buildin = [version]
+        default_buildin = [version, '10', '10', '10', '10', '3']
         GamePaths[Gamebuildin_tb].execute(f"INSERT INTO {Gamebuildin_tb} ({', '.join(buildin_columns)}) VALUES ({', '.join(['?' for _ in default_buildin])});", list(default_buildin))
         GamePaths[Gamebuildin_tb].commit()
 

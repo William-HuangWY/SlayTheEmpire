@@ -1,4 +1,5 @@
-from GameUtils import pg, randint
+from GameUtils import pg, UI
+from GameUtils import randint
 
 from EventSystem import *
 from UserInput import *
@@ -23,10 +24,11 @@ class GameWindow:
         self.paths = paths
         
         # Scenes
+        self.menu = UI.Menu(paths['MenuBarBG'])
         self.scene = 'Initial'
         self.scenes = {
             'Initial': InitialScene(self.screen, self.eventSystem, paths),
-            'MapSence': MapScene(self.screen, self.eventSystem, paths),
+            'MapSence': MapScene(self.screen, self.eventSystem, paths, self.menu),
             
             'Transition': None,
             }

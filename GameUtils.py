@@ -1,4 +1,5 @@
 import pygame as pg
+import pandas as pd
 from typing import Callable
 from random import randint
 
@@ -609,7 +610,7 @@ class UI:
                     for col in range(5):
                         if alloc[row][col]: pg.draw.rect(screen, self.fg, self.rects[i][f'{row}:{col}'])
                         elif self.bg is not None: pg.draw.rect(screen, self.bg, self.rects[i][f'{row}:{col}'])
-
+      
     class Button:
         def __init__(self, text: str, place: tuple[float, float],
                      size: tuple[float, float],
@@ -684,6 +685,21 @@ class UI:
                         pg.draw.rect(screen, self.low_bg, self.rects[2]) # 1: text cover
                         self.rects[-1].fg, self.rects[-1].bg = self.low_fg, self.low_bg
                         self.rects[-1].draw(screen)# -1: inner text
+
+    class Menu:
+        def __init__(self, bg_path:str = '') -> None:
+            self.bg = pg.image.load(bg_path).convert_alpha()
+            self.wd, self.ht = self.bg.get_size()
+            self.build_rects()
             
+        def build_rects(self):
+              
+            pass
+        
+        def draw(self, screen: pg.surface):
+            screen.blit(self.bg, (0, 0))
+            pass
+
+
 # UI.Text('example', (0, 0), (200, 200), padx=10)
 # UI.Button('example', (0, 0), (400, 200), text_padx=1)
