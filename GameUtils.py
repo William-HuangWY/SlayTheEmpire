@@ -685,9 +685,13 @@ class UI:
                         pg.draw.rect(screen, self.low_bg, self.rects[2]) # 1: text cover
                         self.rects[-1].fg, self.rects[-1].bg = self.low_fg, self.low_bg
                         self.rects[-1].draw(screen)# -1: inner text
-
+    
+    class Icon:
+        def __init__(self, icon_path: str, place: tuple[float, float]):
+            pass
+        
     class Menu:
-        def __init__(self, bg_path:str = '') -> None:
+        def __init__(self, bg_path: str) -> None:
             self.bg = pg.image.load(bg_path).convert_alpha()
             self.wd, self.ht = self.bg.get_size()
             self.build_rects()

@@ -23,6 +23,7 @@ GamePaths = {
     'CloudEffect2': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud2.png'),
     'CloudEffect3': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud3.png'),
     'TorchSprite': join(directory, gameDataFolder, sourceGraphFolder, 'TorchSprite.png'),
+    'MapIcons': join(directory, gameDataFolder, sourceGraphFolder, 'MapIcons.png'),
 }
 
 def OpenTb(table_name, columns, db_name='GameSave.db'):
@@ -60,7 +61,7 @@ if __name__ == '__main__':
     buildin_columns = ['version', 'Level_0', 'Level_1', 'Level_2', 'Level_3', 'Level_4']
     GamePaths[Gamebuildin_tb], existed = OpenTb(Gamebuildin_tb, buildin_columns)
     if not existed:
-        default_buildin = [version, '10', '10', '10', '10', '3']
+        default_buildin = [version, '4, 3', '9, 5', '9, 5', '9, 5', '3, 1']
         GamePaths[Gamebuildin_tb].execute(f"INSERT INTO {Gamebuildin_tb} ({', '.join(buildin_columns)}) VALUES ({', '.join(['?' for _ in default_buildin])});", list(default_buildin))
         GamePaths[Gamebuildin_tb].commit()
 

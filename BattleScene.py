@@ -8,6 +8,7 @@ class BattleScene:
         self.paths = paths
         self.menu = menu
         self.wd_lim, self.ht_lim = screen.get_size()
+        self.ht_lim -= self.menu.ht
         
         self.register_events()
 
