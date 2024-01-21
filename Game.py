@@ -17,6 +17,7 @@ Gamebuildin_tb = 'GAMEBUILDIN'
 GamePaths = {
     'GameDataFolder': join(directory, gameDataFolder),
     'InitialSceneBG': join(directory, gameDataFolder, sourceGraphFolder, 'InitialScenceBG.png'),
+    'MapScenceBG': join(directory, gameDataFolder, sourceGraphFolder, 'MapScenceBG.png'),
     'MenuBarBG': join(directory, gameDataFolder, sourceGraphFolder, 'MenuBarBG.png'),
     'TransitionBG': join(directory, gameDataFolder, sourceGraphFolder, 'TransitionBG.png'),
     'CloudEffect1': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud1.png'),

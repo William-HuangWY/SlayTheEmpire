@@ -23,7 +23,7 @@ class TransitionAnim:
         self.torch_clip = [0.0, 6.0] # index, max_index
         self.torch_blocks = []
         
-        TorchSprite = pg.image.load(self.paths['TorchSprite']).convert_alpha() # 1920*640
+        TorchSprite = pg.image.load(self.paths['TorchSprite']).convert_alpha() # 1920x640
         sprite_wd, sprite_ht = TorchSprite.get_size()
         sprite_sz = (sprite_wd // num_x, sprite_ht // num_y)
         

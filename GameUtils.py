@@ -687,7 +687,7 @@ class UI:
                         self.rects[-1].draw(screen)# -1: inner text
     
     class Icon:
-        def __init__(self, icon_path: str, place: tuple[float, float]):
+        def __init__(self, icon: pg.surface, place: tuple[float, float]):
             pass
         
     class Menu:
