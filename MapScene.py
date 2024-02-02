@@ -15,20 +15,35 @@ class MapScene:
         map_status = pd.read_sql(f"SELECT * FROM GAMESTATUS", paths['GAMESTATUS'])
         self.now_step = int(map_status['Step'][0])
         self.now_enter = int(map_status['Enter'][0])
-        self.now_level = f"Level_{map_status['Level'][0]}"
+        self.now_level = int(map_status['Level'][0])
         
-        # map bg
+        # map bg, watermarks
         self.bg = pg.image.load(self.paths['MapScenceBG']).convert()
+        watermarks = pg.image.load(self.paths['MapWatermarks']).convert_alpha()
+        self.watermarks = []
         
+        watermarks_wd, watermarks_ht = watermarks.get_size()
+        num_x, num_y, scale, alpha = 5, 1, 0.8, 75
+        watermark_sz = (watermarks_wd // num_x, watermarks_ht // num_y)
+        self.watermark_pos = (self.wd_lim // 2 - watermark_sz[0] * scale // 2, self.menu.ht + self.ht_lim // 2 - watermark_sz[1] * scale // 2 -50)
+        
+        for row in range(num_y):
+            for col in range(num_x):
+                top_left_x = col * watermark_sz[0]
+                top_left_y = row * watermark_sz[1]
+                block_surface = watermarks.subsurface((top_left_x, top_left_y, watermark_sz[0], watermark_sz[1]))
+                block_surface = pg.transform.scale(block_surface, (watermark_sz[0] * scale, watermark_sz[1] * scale))
+                block_surface.set_alpha(alpha)
+                self.watermarks.append(block_surface)
+                
         # Icons
-        num_x, num_y = 9, 1
+        num_x, num_y, scale = 9, 1, 1.75
         self.icons = []
         
         icons = pg.image.load(self.paths['MapIcons']).convert_alpha() # 180*30
         icons_wd, icons_ht = icons.get_size()
         icon_sz = (icons_wd // num_x, icons_ht // num_y)
         
-        scale = 1.75
         for row in range(num_y):
             for col in range(num_x):
                 top_left_x = col * icon_sz[0]
@@ -39,7 +54,7 @@ class MapScene:
                 
         # Generate pivots points (random)
         buildin_config = pd.read_sql(f"SELECT * FROM GAMEBUILDIN", paths['GAMEBUILDIN'])
-        lys, pts = [int(i) for i in buildin_config[self.now_level][0].split(',')]
+        lys, pts = [int(i) for i in buildin_config[f"Level_{self.now_level}"][0].split(',')]
         self.generate_pivots(layers=lys, points=pts)
         
         # event registering
@@ -48,7 +63,7 @@ class MapScene:
     def register_events(self):
         pass
     
-    def generate_pivots(self, layers: int, points: int, x_shift_range:int = 40, y_shift_range:int = 10):
+    def generate_pivots(self, layers: int, points: int, x_shift_range:int = 40, y_shift_range:int = 5):
         """Generate locations and paths for the game level, indexing from top to bottom and from left to right"""
         self.now_pivots = [] # [position, paths, type]
         
@@ -109,6 +124,7 @@ class MapScene:
     def render(self):
         '''render all units'''
         self.screen.blit(self.bg, (0, 0))
+        self.screen.blit(self.watermarks[self.now_level], self.watermark_pos)
         
         # for column in self.now_pivots:
         #     for p in column:
