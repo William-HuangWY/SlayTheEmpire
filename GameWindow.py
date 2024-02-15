@@ -34,16 +34,16 @@ class GameWindow:
             }
     
         self.register_events()
-        
+
     def register_events(self):
-        self.eventSystem.register_event_handler('switch_sence', self.switch_sence)
-        self.eventSystem.register_event_handler('switch_sence_instant', self.switch_sence_instant)
+        self.eventSystem.register_event_handler('switch_scence', self.switch_scence)
+        self.eventSystem.register_event_handler('switch_scence_instant', self.switch_scence_instant)
     
-    def switch_sence(self, kwargs: dict):
+    def switch_scence(self, kwargs: dict):
         self.scene = 'Transition'
         self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 4))
 
-    def switch_sence_instant(self, kwargs: dict):
+    def switch_scence_instant(self, kwargs: dict):
         self.scene = kwargs['index']
         
     def update(self):

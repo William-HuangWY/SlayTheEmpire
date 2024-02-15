@@ -57,8 +57,7 @@ class InitialScene:
                 else: return
         
         self.alpha = 255
-        self.eventSys.trigger_event('switch_sence', index='MapSence')
-
+        self.eventSys.trigger_event('switch_scence', index='MapSence')
     
     def quit_game(self):
         self.game_active = False

@@ -1,4 +1,5 @@
 from GameUtils import pg, pd
+from GameUtils import UI
 from GameUtils import randint
 
 class MapScene:
@@ -27,7 +28,7 @@ class MapScene:
         watermark_sz = (watermarks_wd // num_x, watermarks_ht // num_y)
         self.watermark_pos = (self.wd_lim // 2 - watermark_sz[0] * scale // 2, self.menu.ht + self.ht_lim // 2 - watermark_sz[1] * scale // 2 -50)
         
-        for row in range(num_y):
+        for row in range(num_y): # Crop Surface
             for col in range(num_x):
                 top_left_x = col * watermark_sz[0]
                 top_left_y = row * watermark_sz[1]
@@ -37,14 +38,14 @@ class MapScene:
                 self.watermarks.append(block_surface)
                 
         # Icons
-        num_x, num_y, scale = 9, 1, 1.75
+        icons = pg.image.load(self.paths['MapIcons']).convert_alpha() # 180*30
         self.icons = []
         
-        icons = pg.image.load(self.paths['MapIcons']).convert_alpha() # 180*30
         icons_wd, icons_ht = icons.get_size()
+        num_x, num_y, scale = 9, 1, 1.75
         icon_sz = (icons_wd // num_x, icons_ht // num_y)
         
-        for row in range(num_y):
+        for row in range(num_y): # Crop Surface
             for col in range(num_x):
                 top_left_x = col * icon_sz[0]
                 top_left_y = row * icon_sz[1]
@@ -65,7 +66,7 @@ class MapScene:
     
     def generate_pivots(self, layers: int, points: int, x_shift_range:int = 40, y_shift_range:int = 5):
         """Generate locations and paths for the game level, indexing from top to bottom and from left to right"""
-        self.now_pivots = [] # [position, paths, type]
+        self.now_pivots, now_pivots = [], [] # [position, paths, type]
         
         for col in range(layers): # locations
             column = []
@@ -77,11 +78,11 @@ class MapScene:
                 else:
                     column.append(None)
                     
-            self.now_pivots.append(column)
+            now_pivots.append(column)
         
         for col in range(0, layers - 1, 1): # paths
-            column = self.now_pivots[col]
-            column_next = [i for i, value in enumerate(self.now_pivots[col + 1]) if value is not None]
+            column = now_pivots[col]
+            column_next = [i for i, value in enumerate(now_pivots[col + 1]) if value is not None]
             points_next = len(column_next)
             path_index = 0
             
@@ -97,26 +98,43 @@ class MapScene:
             
         # Spawn Location
         if self.now_step == -1:
-            self.now_pivots.insert(0, [[(240, 580), [i for i, value in enumerate(self.now_pivots[0]) if value is not None], 6]])
+            now_pivots.insert(0, [[(240, 580), [i for i, value in enumerate(now_pivots[0]) if value is not None], 6]])
         
         # Boss Location
-        for p in self.now_pivots[-1]:
+        for p in now_pivots[-1]:
             if p is not None: p[1] = [0]
-        self.now_pivots.append([[(1740, 585), [], 7]])
+        now_pivots.append([[(1740, 585), [], 7]]) ###
         
         '''
-        for column in self.now_pivots:
-            print(self.now_pivots.index(column), end=': ')
+        for column in now_pivots:
+            print(now_pivots.index(column), end=': ')
             for i in range(len(column)): print(f'({i})-{column[i]}', end=' / ')
             print()
         #'''
         
+        for column in now_pivots:
+            col = now_pivots.index(column)
+            for p in [p for p in column if p is not None]:
+                self.now_pivots.append(UI.Icon(self.icons[p[2]], p[0], 
+                                               attr={'layer': col + (-1 if self.now_step == -1 else 0), 'paths': [now_pivots[col + 1][to][0] for to in p[1]], 'shift_x': 0, 'shift_y': 32}, 
+                                               func=self.enter_room, args={p[2]}))
+        
     def next_map(self):
         
         pass
-
+    
+    def enter_room(self, tp: int):
+        print('enter room:', tp)
+        pass
+    
     def build(self, input, deltaTime):
-        # 更新地圖路線畫面的狀態
+        '''Build all logic and room icons''' 
+        for p in self.now_pivots:
+            layer = p.attr['layer']
+            if layer == -1: continue
+            elif layer < self.now_step:
+                p.icon = self.icons[-1]
+                p.attr['layer'] = -1
         
         self.render()
         return True
@@ -126,6 +144,7 @@ class MapScene:
         self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.watermarks[self.now_level], self.watermark_pos)
         
+        # dots draw
         # for column in self.now_pivots:
         #     for p in column:
         #         if p is not None:
@@ -133,15 +152,22 @@ class MapScene:
         #             icon_rect = self.icons[p[2]].get_rect()
         #             self.screen.blit(self.icons[p[2]], (p[0][0] - icon_rect.width // 2, p[0][1] - icon_rect.height // 2 + 35))
 
-
-        for col in range(len(self.now_pivots)):
-            for row in range(len(self.now_pivots[col])):
-                p = self.now_pivots[col][row]
-                if p is not None:
-                    for to in p[1]:
-                        pg.draw.line(self.screen, (64, 64, 44), p[0], self.now_pivots[col + 1][to][0], width=3)
+        # icons draw (directly)
+        # for col in range(len(self.now_pivots)):
+        #     for row in range(len(self.now_pivots[col])):
+        #         p = self.now_pivots[col][row]
+        #         if p is not None:
+        #             for to in p[1]:
+        #                 pg.draw.line(self.screen, (64, 64, 44), p[0], self.now_pivots[col + 1][to][0], width=3)
                         
-                    icon_rect = self.icons[p[2]].get_rect()
-                    self.screen.blit(self.icons[p[2]], (p[0][0] - icon_rect.width // 2, p[0][1] - icon_rect.height // 2 + 35))
+        #             icon_rect = self.icons[p[2]].get_rect()
+        #             self.screen.blit(self.icons[p[2]], (p[0][0] - icon_rect.width // 2, p[0][1] - icon_rect.height // 2 + 35))
         
+        # ui icons draw
+        for p in self.now_pivots:
+            for path in p.attr['paths']:
+                pg.draw.line(self.screen, (64, 64, 44), p.place, path, width=3)
+            pg.draw.circle(self.screen, (0, 0, 0), p.place, 3.0)
+            p.draw(self.screen, state='enable')
+            
         self.menu.draw(self.screen)

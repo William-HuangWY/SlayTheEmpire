@@ -622,8 +622,8 @@ class UI:
                      hide_fg:tuple[int, int, int] = (172, 172, 172),
                      hide_bg:tuple[int, int, int] = (134, 114, 114),
                      text_padx:int = 0,
-                     func: Callable[..., None] = None,
-                     args: tuple = ()) -> None:
+                     func:Callable[..., None] = None,
+                     args:tuple = ()) -> None:
             
             self.text = text
             self.place = place
@@ -660,7 +660,6 @@ class UI:
                   else: self.func()
               
         def draw(self, screen: pg.surface, state:str = 'enable'):
-            self.state = state
             match state:
                   case 'enable':
                         collid = self.rects[1].collidepoint(pg.mouse.get_pos())
@@ -687,8 +686,53 @@ class UI:
                         self.rects[-1].draw(screen)# -1: inner text
     
     class Icon:
-        def __init__(self, icon: pg.surface, place: tuple[float, float]):
-            pass
+        def __init__(self, icon: pg.surface, place: tuple[float, float], attr:dict = dict(),
+                     func:Callable[..., None] = None, args:tuple = ()):
+            self.icon = icon
+            self.place = place
+            self.place_ = (place[0] + float(0 if 'shift_x' not in attr else attr['shift_x']),
+                          place[1] + float(0 if 'shift_y' not in attr else attr['shift_y']))
+            self.attr = attr
+            
+            self.pressed = False
+            self.icon_scale = 1
+            self.effect_dex = 0
+            
+            self.func = func
+            self.args = args
+
+        def on_click(self):
+            if self.func is not None:
+                  if self.args is not None: self.func(*self.args)
+                  else: self.func()
+        
+        def play_effect(self):
+            icon_sz = self.icon.get_size()
+            self.icon = pg.transform.scale(self.icon, (icon_sz[0] * self.icon_scale, icon_sz[1] * self.icon_scale))
+      
+        def draw(self, screen: pg.surface, state:str = 'enable'):
+            icon_rect = self.icon.get_rect(center=self.place_)
+              
+            match state:
+                  case 'active':
+                        collid = icon_rect.collidepoint(pg.mouse.get_pos())
+                        pressed = pg.mouse.get_pressed()[0]
+                        if collid:
+                              # ...
+                              pass
+                        else: pass
+                        if self.pressed and not pressed and collid: self.on_click()
+                        self.pressed = pressed
+                        self.play_effect()
+                  case 'enable':
+                        collid = icon_rect.collidepoint(pg.mouse.get_pos())
+                        pressed = pg.mouse.get_pressed()[0]
+                        if collid: pass
+                        if self.pressed and not pressed and collid: self.on_click()
+                        self.pressed = pressed
+                  case 'disable': pass
+                  
+            screen.blit(self.icon, icon_rect.topleft)
         
     class Menu:
         def __init__(self, bg_path: str) -> None:
