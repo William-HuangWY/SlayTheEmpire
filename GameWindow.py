@@ -15,6 +15,7 @@ class GameWindow:
         pg.display.set_caption(game_name)
         
         self.size = (1920, 1080)
+        
         self.screen = pg.display.set_mode(self.size, 0) # NOTRESIZABLE
         self.clock = pg.time.Clock() # 1920x1080
         self.deltaTime = 0

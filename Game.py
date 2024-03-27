@@ -1,5 +1,6 @@
 from GameWindow import *
 from sys import exit
+from os import environ
 from os import getcwd
 from os.path import join, exists
 from sqlite3 import connect
@@ -42,6 +43,7 @@ def OpenTb(table_name, columns, db_name='GameSave.db'):
         return conn, False
 
 if __name__ == '__main__':
+    environ['SDL_VIDEO_WINDOW_POS'] = "%d,%d" % (0, 0)
     complete = True
     
     # Check Resource
