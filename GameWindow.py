@@ -42,7 +42,7 @@ class GameWindow:
     
     def switch_scence(self, kwargs: dict):
         self.scene = 'Transition'
-        self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 4))
+        self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 2))
 
     def switch_scence_instant(self, kwargs: dict):
         self.scene = kwargs['index']

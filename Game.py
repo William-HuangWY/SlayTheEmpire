@@ -43,7 +43,7 @@ def OpenTb(table_name, columns, db_name='GameSave.db'):
         return conn, False
 
 if __name__ == '__main__':
-    environ['SDL_VIDEO_WINDOW_POS'] = "%d,%d" % (0, 0)
+    environ['SDL_VIDEO_WINDOW_POS'] = "%d,%d" % (0, 10)
     complete = True
     
     # Check Resource
