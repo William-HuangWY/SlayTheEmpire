@@ -697,7 +697,7 @@ class UI:
             self.attr = attr
             
             self.pressed = False
-            self.icon_scale = [uniform(1.2, 0.9), 1]
+            self.icon_scale = [uniform(1.2, 0.95), 1]
             
             self.func = func
             self.args = args
@@ -707,11 +707,16 @@ class UI:
                   if self.args is not None: self.func(*self.args)
                   else: self.func()
         
-        def play_effect(self, difference=0.3, max_scale=[1.2, 0.9], shft=0):
+        def play_effect(self, difference=0.6, max_scale=[1.35, 0.95], shft=0):
             self.icon_ = pg.transform.scale(self.icon, (self.icon_sz[0] * (self.icon_scale[0] + shft),
                                                         self.icon_sz[1] * (self.icon_scale[0] + shft)))
             self.icon_scale[0] += difference * self.icon_scale[1] * self.attr['deltatime']
-            if self.icon_scale[0] >= max_scale[0] or self.icon_scale[0] <= max_scale[1]: self.icon_scale[1] *= -1
+            if self.icon_scale[0] >= max_scale[0]:
+                  self.icon_scale[0] = max_scale[0]
+                  self.icon_scale[1] *= -1
+            elif self.icon_scale[0] <= max_scale[1]:
+                  self.icon_scale[0] = max_scale[1]
+                  self.icon_scale[1] *= -1
             
         def draw(self, screen: pg.surface, state:str = 'enable'):
             icon_rect = self.icon_.get_rect(center=self.place_)
@@ -720,7 +725,7 @@ class UI:
                   case 'enable':
                         collid = icon_rect.collidepoint(pg.mouse.get_pos())
                         pressed = pg.mouse.get_pressed()[0]
-                        if collid: self.play_effect(shft=0.65)
+                        if collid: self.play_effect(shft=1)
                         else:  self.play_effect()
                         if self.pressed and not pressed and collid: self.on_click()
                         self.pressed = pressed

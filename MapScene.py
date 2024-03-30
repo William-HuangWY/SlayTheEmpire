@@ -117,7 +117,7 @@ class MapScene:
             col = now_pivots.index(column)
             for p in [p for p in column if p is not None]:
                 self.now_pivots.append(UI.Icon(self.icons[p[2]], p[0], 
-                                               attr={'layer': col + (-1 if self.now_step == -1 else 0), 'paths': [now_pivots[col + 1][to][0] for to in p[1]], 'shift_x': 0, 'shift_y': 32}, 
+                                               attr={'layer': col + (-1 if self.now_step == -1 else 0), 'paths': [now_pivots[col + 1][to][0] for to in p[1]], 'shift_x': 0, 'shift_y': 2}, 
                                                func=self.enter_room, args={p[2]}))
         
     def next_map(self):
@@ -136,7 +136,7 @@ class MapScene:
             if layer == -1: continue
             elif layer < self.now_step:
                 print(layer)
-                p.icon = self.icons[-1]
+                p.icon_ = self.icons[-1]
                 p.attr['layer'] = -1
         
         self.render()
