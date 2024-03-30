@@ -57,7 +57,8 @@ class MapScene:
         buildin_config = pd.read_sql(f"SELECT * FROM GAMEBUILDIN", paths['GAMEBUILDIN'])
         lys, pts = [int(i) for i in buildin_config[f"Level_{self.now_level}"][0].split(',')]
         self.generate_pivots(layers=lys, points=pts)
-        
+
+        for p in self.now_pivots: print(p.attr['layer'])        
         # event registering
         self.register_events()
 
@@ -130,9 +131,11 @@ class MapScene:
     def build(self, input, deltaTime):
         '''Build all logic and room icons''' 
         for p in self.now_pivots:
+            p.attr['deltatime'] = deltaTime
             layer = p.attr['layer']
             if layer == -1: continue
             elif layer < self.now_step:
+                print(layer)
                 p.icon = self.icons[-1]
                 p.attr['layer'] = -1
         
@@ -167,7 +170,9 @@ class MapScene:
         for p in self.now_pivots:
             for path in p.attr['paths']:
                 pg.draw.line(self.screen, (64, 64, 44), p.place, path, width=3)
-            pg.draw.circle(self.screen, (0, 0, 0), p.place, 3.0)
-            p.draw(self.screen, state='enable')
+            pg.draw.circle(self.screen, (234, 234, 234), p.place, 3.0)
+            if p.attr['layer'] == self.now_step: pstate = 'enable'
+            else: pstate = 'disable'
+            p.draw(self.screen, state=pstate)
             
         self.menu.draw(self.screen)

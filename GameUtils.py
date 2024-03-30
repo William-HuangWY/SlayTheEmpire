@@ -1,7 +1,7 @@
 import pygame as pg
 import pandas as pd
 from typing import Callable
-from random import randint
+from random import randint, uniform
 
 # class GameSave:
 #       def __init__(self) -> None:
@@ -689,14 +689,15 @@ class UI:
         def __init__(self, icon: pg.surface, place: tuple[float, float], attr:dict = dict(),
                      func:Callable[..., None] = None, args:tuple = ()):
             self.icon = icon
+            self.icon_ = self.icon
+            self.icon_sz = self.icon.get_size()
             self.place = place
             self.place_ = (place[0] + float(0 if 'shift_x' not in attr else attr['shift_x']),
                           place[1] + float(0 if 'shift_y' not in attr else attr['shift_y']))
             self.attr = attr
             
             self.pressed = False
-            self.icon_scale = 1
-            self.effect_dex = 0
+            self.icon_scale = [uniform(1.2, 0.9), 1]
             
             self.func = func
             self.args = args
@@ -706,33 +707,26 @@ class UI:
                   if self.args is not None: self.func(*self.args)
                   else: self.func()
         
-        def play_effect(self):
-            icon_sz = self.icon.get_size()
-            self.icon = pg.transform.scale(self.icon, (icon_sz[0] * self.icon_scale, icon_sz[1] * self.icon_scale))
-      
+        def play_effect(self, difference=0.3, max_scale=[1.2, 0.9], shft=0):
+            self.icon_ = pg.transform.scale(self.icon, (self.icon_sz[0] * (self.icon_scale[0] + shft),
+                                                        self.icon_sz[1] * (self.icon_scale[0] + shft)))
+            self.icon_scale[0] += difference * self.icon_scale[1] * self.attr['deltatime']
+            if self.icon_scale[0] >= max_scale[0] or self.icon_scale[0] <= max_scale[1]: self.icon_scale[1] *= -1
+            
         def draw(self, screen: pg.surface, state:str = 'enable'):
-            icon_rect = self.icon.get_rect(center=self.place_)
-              
+            icon_rect = self.icon_.get_rect(center=self.place_)
+
             match state:
-                  case 'active':
-                        collid = icon_rect.collidepoint(pg.mouse.get_pos())
-                        pressed = pg.mouse.get_pressed()[0]
-                        if collid:
-                              # ...
-                              pass
-                        else: pass
-                        if self.pressed and not pressed and collid: self.on_click()
-                        self.pressed = pressed
-                        self.play_effect()
                   case 'enable':
                         collid = icon_rect.collidepoint(pg.mouse.get_pos())
                         pressed = pg.mouse.get_pressed()[0]
-                        if collid: pass
+                        if collid: self.play_effect(shft=0.65)
+                        else:  self.play_effect()
                         if self.pressed and not pressed and collid: self.on_click()
                         self.pressed = pressed
                   case 'disable': pass
                   
-            screen.blit(self.icon, icon_rect.topleft)
+            screen.blit(self.icon_, icon_rect.topleft)
         
     class Menu:
         def __init__(self, bg_path: str) -> None:

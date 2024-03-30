@@ -4,11 +4,12 @@ from tkinter import messagebox
 
 class InitialScene:
     def __init__(self, screen:pg.surface, eventSystem, paths):
-        '''Welcome page includes MenuUi and Anim'''
+        '''Welcome page includes MenuUI and Anim'''
         self.screen = screen
         self.eventSys = eventSystem
         self.paths = paths
         self.wd_lim, self.ht_lim = screen.get_size()
+        print("paths:", paths)
         self.enable_load = True if int(pd.read_sql(f"SELECT * FROM GAMESTATUS", paths['GAMESTATUS'])['Step'][0]) >= 0 else False
         
         # Overlay
@@ -41,12 +42,13 @@ class InitialScene:
         pass
     
     def start_game(self, load_save:bool = False):
+        reload = False
         if load_save:
             # ...
             pass
         else:
             if self.enable_load:
-                confirm = messagebox.askyesno("Confirmation", "Are you sure to abandon last game save ?")
+                confirm = messagebox.askyesno("Confirmation", "Are you sure to abandon last game save ?\n (Reload Is Required)")
                 if confirm:
                     columns = pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS']).columns
                     default_status = ['-1', '1', '0', '-1', '0', '', '', '']
@@ -54,11 +56,15 @@ class InitialScene:
                     self.paths['GAMESTATUS'].commit()
                     self.paths['GAMESTATUS'].execute(f"INSERT INTO GAMESTATUS ({', '.join(columns)}) VALUES ({', '.join(['?' for _ in columns])});", default_status)
                     self.paths['GAMESTATUS'].commit()
+                    reload = True
                 else: return
         
         self.alpha = 255
-        self.eventSys.trigger_event('switch_scence', index='MapSence')
-    
+        self.eventSys.trigger_event('switch_scene', index='MapScene')
+        if reload:
+            self.eventSys.trigger_event('game_reload')
+            self.eventSys.trigger_event('switch_scene', index='Initial')
+            
     def quit_game(self):
         self.game_active = False
         

@@ -16,6 +16,7 @@ directory = directory if exists(join(directory, gameDataFolder)) else ''
 GameStatus_tb = 'GAMESTATUS'
 Gamebuildin_tb = 'GAMEBUILDIN'
 GamePaths = {
+    'Dir': directory,
     'GameDataFolder': join(directory, gameDataFolder),
     'InitialSceneBG': join(directory, gameDataFolder, sourceGraphFolder, 'InitialScenceBG.png'),
     'MapScenceBG': join(directory, gameDataFolder, sourceGraphFolder, 'MapScenceBG.png'),

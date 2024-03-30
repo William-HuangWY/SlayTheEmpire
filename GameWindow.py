@@ -27,25 +27,33 @@ class GameWindow:
         # Scenes
         self.menu = UI.Menu(paths['MenuBarBG'])
         self.scene = 'Initial'
-        self.scenes = {
-            'Initial': InitialScene(self.screen, self.eventSystem, paths),
-            'MapSence': MapScene(self.screen, self.eventSystem, paths, self.menu),
-            
-            'Transition': None,
-            }
+        self.scenes = self.load_scenes(self.paths)
     
         self.register_events()
 
     def register_events(self):
-        self.eventSystem.register_event_handler('switch_scence', self.switch_scence)
-        self.eventSystem.register_event_handler('switch_scence_instant', self.switch_scence_instant)
+        self.eventSystem.register_event_handler('switch_scene', self.switch_scene)
+        self.eventSystem.register_event_handler('switch_scene_instant', self.switch_scene_instant)
+        self.eventSystem.register_event_handler('game_reload', self.reload)
     
-    def switch_scence(self, kwargs: dict):
+    def switch_scene(self, kwargs: dict):
         self.scene = 'Transition'
         self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 2))
 
-    def switch_scence_instant(self, kwargs: dict):
+    def switch_scene_instant(self, kwargs: dict):
         self.scene = kwargs['index']
+    
+    def load_scenes(self, paths):
+        return {
+            'Initial': InitialScene(self.screen, self.eventSystem, paths),
+            'MapScene': MapScene(self.screen, self.eventSystem, paths, self.menu),
+            
+            'Transition': None,
+            }
+        
+    def reload(self, kwargs: dict):
+        self.scenes = None
+        self.scenes = self.load_scenes(self.paths)
         
     def update(self):
         # Update Screen Window 
@@ -56,8 +64,8 @@ class GameWindow:
         
         # Build for Screen Render
         self.screen.fill((232, 232, 232))
-        active = self.scenes[self.scene].build(input, self.deltaTime)
-        if not active: return False
+        if self.scenes is None: return True
+        if not self.scenes[self.scene].build(input, self.deltaTime): return False
         
         # Event Handle
         self.eventSystem.handle_events()
