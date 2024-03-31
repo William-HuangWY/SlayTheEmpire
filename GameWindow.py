@@ -8,6 +8,7 @@ from TransitionAnim import *
 from InitialScene import *
 from MapScene import *
 from BattleScene import *
+from SettingScene import *
 
 class GameWindow:
     def __init__(self, paths: dict, game_name:str = '') -> None:
@@ -22,10 +23,11 @@ class GameWindow:
                 
         self.eventSystem = EventSystem()
         self.userInput = UserInput()
+        self.enableInput = True
         self.paths = paths
         
         # Scenes
-        self.menu = UI.Menu(paths['MenuBarBG'])
+        self.menu = UI.Menu(bg_path=paths['MenuBarBG'], icon_path=paths['MenuIcons'], icon_slice=(1, 1), eventSystem=self.eventSystem)
         self.scene = 'Initial'
         self.scenes = self.load_scenes(self.paths)
     
@@ -34,6 +36,8 @@ class GameWindow:
     def register_events(self):
         self.eventSystem.register_event_handler('switch_scene', self.switch_scene)
         self.eventSystem.register_event_handler('switch_scene_instant', self.switch_scene_instant)
+        self.eventSystem.register_event_handler('switch_input_state', self.switch_input_state)
+        self.eventSystem.register_event_handler('call_setting', self.call_setting)
         self.eventSystem.register_event_handler('game_reload', self.reload)
     
     def switch_scene(self, kwargs: dict):
@@ -43,27 +47,39 @@ class GameWindow:
     def switch_scene_instant(self, kwargs: dict):
         self.scene = kwargs['index']
     
-    def load_scenes(self, paths):
-        return {
-            'Initial': InitialScene(self.screen, self.eventSystem, paths),
-            'MapScene': MapScene(self.screen, self.eventSystem, paths, self.menu),
-            
-            'Transition': None,
-            }
+    def switch_input_state(self, kwargs: dict):
+        match kwargs['state']:
+            case 0: self.enableInput = False
+            case 1: self.enableInput = True
+
+    def call_setting(self, kwargs: dict):
+        if 'typeset' in kwargs: self.scenes['Setting'].tp = kwargs['typeset']
+        self.scenes['Setting'].masked = False
+        self.scenes['Setting'].last_scene = self.scene
+        self.scene = 'Setting'
         
     def reload(self, kwargs: dict):
         self.scenes = None
         self.scenes = self.load_scenes(self.paths)
         
+    def load_scenes(self, paths):
+        return {
+            'Initial': InitialScene(self.screen, self.eventSystem, paths),
+            'MapScene': MapScene(self.screen, self.eventSystem, paths, self.menu),
+            
+            'Setting': SettingScene(self.screen, self.eventSystem, self.paths, self.scene),
+            'Transition': None,
+            }
+        
     def update(self):
         # Update Screen Window 
-        input = self.userInput.get_input()
+        input = self.userInput.get_input() if self.enableInput else [0, None]
         if input[0] == self.userInput.QUIT:
             pg.quit()
             return False
         
         # Build for Screen Render
-        self.screen.fill((232, 232, 232))
+        # self.screen.fill((232, 232, 232))
         if self.scenes is None: return True
         if not self.scenes[self.scene].build(input, self.deltaTime): return False
         

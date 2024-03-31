@@ -57,8 +57,8 @@ class MapScene:
         buildin_config = pd.read_sql(f"SELECT * FROM GAMEBUILDIN", paths['GAMEBUILDIN'])
         lys, pts = [int(i) for i in buildin_config[f"Level_{self.now_level}"][0].split(',')]
         self.generate_pivots(layers=lys, points=pts)
-
-        for p in self.now_pivots: print(p.attr['layer'])        
+        ### Fix Room Type Posibility & Available Player Path Selection
+        
         # event registering
         self.register_events()
 
@@ -116,9 +116,9 @@ class MapScene:
         for column in now_pivots:
             col = now_pivots.index(column)
             for p in [p for p in column if p is not None]:
-                self.now_pivots.append(UI.Icon(self.icons[p[2]], p[0], 
+                self.now_pivots.append(UI.Icon(icon=self.icons[p[2]], place=p[0], 
                                                attr={'layer': col + (-1 if self.now_step == -1 else 0), 'paths': [now_pivots[col + 1][to][0] for to in p[1]], 'shift_x': 0, 'shift_y': 2}, 
-                                               func=self.enter_room, args={p[2]}))
+                                               func=self.enter_room, args={p[2]}, eventSystem=self.eventSys))
         
     def next_map(self):
         
@@ -130,12 +130,13 @@ class MapScene:
     
     def build(self, input, deltaTime):
         '''Build all logic and room icons''' 
+        self.menu.attr['deltaTime'] = deltaTime
+        
         for p in self.now_pivots:
-            p.attr['deltatime'] = deltaTime
+            p.attr['deltaTime'] = deltaTime
             layer = p.attr['layer']
             if layer == -1: continue
             elif layer < self.now_step:
-                print(layer)
                 p.icon_ = self.icons[-1]
                 p.attr['layer'] = -1
         
@@ -147,32 +148,14 @@ class MapScene:
         self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.watermarks[self.now_level], self.watermark_pos)
         
-        # dots draw
-        # for column in self.now_pivots:
-        #     for p in column:
-        #         if p is not None:
-        #             pg.draw.circle(self.screen, (0, 0, 0), p[0], 5.0)
-        #             icon_rect = self.icons[p[2]].get_rect()
-        #             self.screen.blit(self.icons[p[2]], (p[0][0] - icon_rect.width // 2, p[0][1] - icon_rect.height // 2 + 35))
-
-        # icons draw (directly)
-        # for col in range(len(self.now_pivots)):
-        #     for row in range(len(self.now_pivots[col])):
-        #         p = self.now_pivots[col][row]
-        #         if p is not None:
-        #             for to in p[1]:
-        #                 pg.draw.line(self.screen, (64, 64, 44), p[0], self.now_pivots[col + 1][to][0], width=3)
-                        
-        #             icon_rect = self.icons[p[2]].get_rect()
-        #             self.screen.blit(self.icons[p[2]], (p[0][0] - icon_rect.width // 2, p[0][1] - icon_rect.height // 2 + 35))
-        
-        # ui icons draw
+        # room icons draw
         for p in self.now_pivots:
             for path in p.attr['paths']:
                 pg.draw.line(self.screen, (64, 64, 44), p.place, path, width=3)
-            pg.draw.circle(self.screen, (234, 234, 234), p.place, 3.0)
-            if p.attr['layer'] == self.now_step: pstate = 'enable'
-            else: pstate = 'disable'
-            p.draw(self.screen, state=pstate)
-            
+            pg.draw.circle(self.screen, (234, 234, 234), p.place, 4.0)
+        for p in self.now_pivots:
+            p.draw(self.screen, state='enable' 
+                   if p.attr['layer'] == self.now_step else 'disable')
+        
+        # Draw Menu
         self.menu.draw(self.screen)

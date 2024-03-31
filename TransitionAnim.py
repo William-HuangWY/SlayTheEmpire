@@ -1,13 +1,13 @@
 from GameUtils import pg
 
 class TransitionAnim:
-    def __init__(self, screen:pg.surface, eventSystem, paths, next_sence: str, lifetime:float = 3.0) -> None:
+    def __init__(self, screen:pg.surface, eventSystem, paths, next_scene: str, lifetime:float = 3.0) -> None:
         resolution = screen.get_size()
         self.screen = screen
         self.eventSys = eventSystem
         self.paths = paths
         
-        self.next_sence = next_sence
+        self.next_scene = next_scene
         self.lifetime = lifetime
         self.time_elapse = 0.0
         
@@ -62,7 +62,7 @@ class TransitionAnim:
         self.render()
         self.torch_clip[0] = 0.0 if self.torch_clip[0] >= self.torch_clip[1] - 1.0 else self.torch_clip[0] + deltaTime * 8
         if self.time_elapse >= self.lifetime and self.time_elapse < self.lifetime + fadding: self.alpha = self.alpha + deltaTime * 500
-        elif self.time_elapse >= self.lifetime + fadding: self.eventSys.trigger_event('switch_scene_instant', index=self.next_sence)
+        elif self.time_elapse >= self.lifetime + fadding: self.eventSys.trigger_event('switch_scene_instant', index=self.next_scene)
         self.alpha = self.alpha if self.alpha <= 255 else 255
         
         return True

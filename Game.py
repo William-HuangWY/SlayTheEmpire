@@ -16,7 +16,6 @@ directory = directory if exists(join(directory, gameDataFolder)) else ''
 GameStatus_tb = 'GAMESTATUS'
 Gamebuildin_tb = 'GAMEBUILDIN'
 GamePaths = {
-    'Dir': directory,
     'GameDataFolder': join(directory, gameDataFolder),
     'InitialSceneBG': join(directory, gameDataFolder, sourceGraphFolder, 'InitialScenceBG.png'),
     'MapScenceBG': join(directory, gameDataFolder, sourceGraphFolder, 'MapScenceBG.png'),
@@ -28,6 +27,7 @@ GamePaths = {
     'CloudEffect3': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud3.png'),
     'TorchSprite': join(directory, gameDataFolder, sourceGraphFolder, 'TorchSprite.png'),
     'MapIcons': join(directory, gameDataFolder, sourceGraphFolder, 'MapIcons.png'),
+    'MenuIcons': join(directory, gameDataFolder, sourceGraphFolder, 'MenuIcons.png'),
 }
 
 def OpenTb(table_name, columns, db_name='GameSave.db'):

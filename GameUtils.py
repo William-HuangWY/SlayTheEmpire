@@ -6,18 +6,18 @@ from random import randint, uniform
 # class GameSave:
 #       def __init__(self) -> None:
 #            pass
-     
+
 class UI:
-    def __init__() -> None:
+    def __init__(self) -> None:
         pass
-    
+
     class Text:
         def __init__(self, text: str, place: tuple[float, float],
                      size: tuple[float, float],
                      bg:tuple[int, int, int] = (-1, -1, -1),
                      fg:tuple[int, int, int] = (255, 255, 255),
-                     padx:int = 0) -> None:
-            
+                     padx:int = 0, eventSystem=None) -> None:
+            self.eventSys = eventSystem
             self.text = text
             self.fg = fg
             self.bg = bg
@@ -550,6 +550,14 @@ class UI:
                       [1, 0, 0, 1, 1],
                       [0, 0, 0, 0, 0]],
                 
+                ':': [[0, 0, 0, 0, 0],
+                      [0, 0, 1, 0, 0],
+                      [0, 0, 1, 0, 0],
+                      [0, 0, 0, 0, 0],
+                      [0, 0, 1, 0, 0],
+                      [0, 0, 1, 0, 0],
+                      [0, 0, 0, 0, 0]],
+                
                 '.': [[0, 0, 0, 0, 0],
                       [0, 0, 0, 0, 0],
                       [0, 0, 0, 0, 0],
@@ -583,7 +591,7 @@ class UI:
                          [1, 1, 1, 1, 1]],
             }
             self.build_rects()
-            
+
         def build_rects(self):
             rects = dict()
             
@@ -598,7 +606,7 @@ class UI:
                         rects[i][f'{row}:{col}'] = pg.Rect((dx, dy), (self.pix_wd, self.pix_ht))
                         
             self.rects = rects
-        
+
         def draw(self, screen: pg.surface):
             for i in range(self.len_rects):
                 char = self.text[i]
@@ -610,7 +618,7 @@ class UI:
                     for col in range(5):
                         if alloc[row][col]: pg.draw.rect(screen, self.fg, self.rects[i][f'{row}:{col}'])
                         elif self.bg is not None: pg.draw.rect(screen, self.bg, self.rects[i][f'{row}:{col}'])
-      
+
     class Button:
         def __init__(self, text: str, place: tuple[float, float],
                      size: tuple[float, float],
@@ -623,8 +631,9 @@ class UI:
                      hide_bg:tuple[int, int, int] = (134, 114, 114),
                      text_padx:int = 0,
                      func:Callable[..., None] = None,
-                     args:tuple = ()) -> None:
+                     args:tuple = (), eventSystem=None) -> None:
             
+            self.eventSys = eventSystem
             self.text = text
             self.place = place
             self.size = size
@@ -641,7 +650,7 @@ class UI:
             self.func = func
             self.args = args
             self.build_rects()
-            
+        
         def build_rects(self):
             dx, dy = self.place
             wd, ht = self.size
@@ -651,14 +660,14 @@ class UI:
             rects.append(pg.Rect((dx + padx, dy + pady), (wd - 2 * padx, ht - 5 * pady))) # 1: outline
             rects.append(pg.Rect((dx + 2 * padx, dy + 2 * pady), (wd - 4 * padx, ht - 7 * pady))) # 2: text cover
             rects.append(UI.Text(self.text, (dx + 3 * padx, dy + 3 * pady), (wd - 6 * padx, ht - 9 * pady),
-                                 self.bg, self.fg, self.text_padx)) # -1: inner text
+                                 self.bg, self.fg, self.text_padx, self.eventSys)) # -1: inner text
             self.rects = rects
-        
+
         def on_click(self):
             if self.func is not None:
                   if self.args is not None: self.func(*self.args)
                   else: self.func()
-              
+
         def draw(self, screen: pg.surface, state:str = 'enable'):
             match state:
                   case 'enable':
@@ -684,10 +693,11 @@ class UI:
                         pg.draw.rect(screen, self.low_bg, self.rects[2]) # 1: text cover
                         self.rects[-1].fg, self.rects[-1].bg = self.low_fg, self.low_bg
                         self.rects[-1].draw(screen)# -1: inner text
-    
+
     class Icon:
         def __init__(self, icon: pg.surface, place: tuple[float, float], attr:dict = dict(),
-                     func:Callable[..., None] = None, args:tuple = ()):
+                     func:Callable[..., None] = None, args:tuple = (), eventSystem=None):
+            self.eventSys = eventSystem
             self.icon = icon
             self.icon_ = self.icon
             self.icon_sz = self.icon.get_size()
@@ -695,6 +705,7 @@ class UI:
             self.place_ = (place[0] + float(0 if 'shift_x' not in attr else attr['shift_x']),
                           place[1] + float(0 if 'shift_y' not in attr else attr['shift_y']))
             self.attr = attr
+            self.attr['deltaTime'] = 0
             
             self.pressed = False
             self.icon_scale = [uniform(1.2, 0.95), 1]
@@ -706,46 +717,82 @@ class UI:
             if self.func is not None:
                   if self.args is not None: self.func(*self.args)
                   else: self.func()
-        
+
         def play_effect(self, difference=0.6, max_scale=[1.35, 0.95], shft=0):
             self.icon_ = pg.transform.scale(self.icon, (self.icon_sz[0] * (self.icon_scale[0] + shft),
                                                         self.icon_sz[1] * (self.icon_scale[0] + shft)))
-            self.icon_scale[0] += difference * self.icon_scale[1] * self.attr['deltatime']
+            self.icon_scale[0] += difference * self.icon_scale[1] * self.attr['deltaTime']
             if self.icon_scale[0] >= max_scale[0]:
                   self.icon_scale[0] = max_scale[0]
                   self.icon_scale[1] *= -1
             elif self.icon_scale[0] <= max_scale[1]:
                   self.icon_scale[0] = max_scale[1]
                   self.icon_scale[1] *= -1
-            
-        def draw(self, screen: pg.surface, state:str = 'enable'):
+
+        def draw(self, screen: pg.surface, state:str = 'enable', highlightSizeAmplify=1):
             icon_rect = self.icon_.get_rect(center=self.place_)
 
             match state:
                   case 'enable':
                         collid = icon_rect.collidepoint(pg.mouse.get_pos())
                         pressed = pg.mouse.get_pressed()[0]
-                        if collid: self.play_effect(shft=1)
+                        if collid: self.play_effect(shft=highlightSizeAmplify)
                         else:  self.play_effect()
                         if self.pressed and not pressed and collid: self.on_click()
                         self.pressed = pressed
                   case 'disable': pass
                   
             screen.blit(self.icon_, icon_rect.topleft)
-        
+
     class Menu:
-        def __init__(self, bg_path: str) -> None:
+        def __init__(self, bg_path: str, icon_path: str, icon_slice: tuple[float, float], attr:dict = dict(), eventSystem=None) -> None:
+            self.eventSys = eventSystem
             self.bg = pg.image.load(bg_path).convert_alpha()
             self.wd, self.ht = self.bg.get_size()
-            self.build_rects()
+            self.pos = (0, 0)
+            self.attr = attr
+            self.attr['deltaTime'] = 0
             
+            # Icons
+            icons = pg.image.load(icon_path).convert_alpha() # (30*30)*N
+            self.icons, scale = [], 1.75
+            icons_wd, icons_ht = icons.get_size()
+            icon_sz = (icons_wd // icon_slice[0], icons_ht // icon_slice[1])
+            
+            for row in range(icon_slice[0]): # Crop Surface
+                  for col in range(icon_slice[1]):
+                        top_left_x = col * icon_sz[0]
+                        top_left_y = row * icon_sz[1]
+                        block_surface = icons.subsurface((top_left_x, top_left_y, icon_sz[0], icon_sz[1]))
+                        block_surface = pg.transform.scale(block_surface, (icon_sz[0] * scale, icon_sz[1] * scale))
+                        self.icons.append(block_surface)
+            
+            self.rects = []
+            self.build_rects()
+
         def build_rects(self):
-              
-            pass
-        
+            def rotation_effect(shft=0):
+                if 'angle' not in setting_icon.attr: setting_icon.attr['angle'] = 0
+                if shft == 0: setting_icon.attr['angle'] = 0
+                else: setting_icon.attr['angle'] += 85 * self.attr['deltaTime']
+                setting_icon.attr['angle'] = setting_icon.attr['angle'] % 360
+                
+                setting_icon.icon_ = pg.transform.scale(setting_icon.icon, (setting_icon.icon_sz[0] * (1 + shft),
+                                                                            setting_icon.icon_sz[1] * (1 + shft)))
+                setting_icon.icon_ = pg.transform.rotate(setting_icon.icon_, setting_icon.attr['angle'])
+
+            setting_icon = UI.Icon(self.icons[0], (1840, 40), dict(), self.pop_setting_window, None, self.eventSys)
+            setting_icon.play_effect = rotation_effect
+            self.rects.append(setting_icon)
+
+        def pop_setting_window(self):
+            self.eventSys.trigger_event('call_setting', typeset=1)
+
         def draw(self, screen: pg.surface):
-            screen.blit(self.bg, (0, 0))
-            pass
+            screen.blit(self.bg, self.pos)
+            
+            for rect in self.rects: rect.draw(screen, highlightSizeAmplify=0.05)
+
 
 
 # UI.Text('example', (0, 0), (200, 200), padx=10)

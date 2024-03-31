@@ -17,6 +17,7 @@ class BattleScene:
     
     def build(self, input, deltaTime):
         # 更新戰鬥畫面的狀態
+        self.menu.attr['deltaTime'] = deltaTime
         
         self.render()
         return True
@@ -25,5 +26,5 @@ class BattleScene:
         # 渲染戰鬥畫面
         self.screen.fill((184, 184, 184))
         
+        # Draw Menu
         self.menu.draw(self.screen)
-        pass
