@@ -57,7 +57,7 @@ class MapScene:
         buildin_config = pd.read_sql(f"SELECT * FROM GAMEBUILDIN", paths['GAMEBUILDIN'])
         lys, pts = [int(i) for i in buildin_config[f"Level_{self.now_level}"][0].split(',')]
         self.generate_pivots(layers=lys, points=pts)
-        ### Fix Room Type Posibility & Available Player Path Selection
+        ### Fix Room Type Posibility & Available Player Path Selection ###
         
         # event registering
         self.register_events()
@@ -65,7 +65,16 @@ class MapScene:
     def register_events(self):
         pass
     
-    def generate_pivots(self, layers: int, points: int, x_shift_range:int = 40, y_shift_range:int = 5):
+    def generate_pivots(self, layers: int, points: int, x_shift_range:int = 40, y_shift_range:int = 5,
+                        defined_posibility:dict = { 0: [1, 0, 0, 0, 0, 0],
+                                                    1: [5, 0, 3, 0, 2, 0],
+                                                    2: [1, 8, 0.5, 0, 0, 0.5],
+                                                    3: [0, 0, 0, 1, 0, 0],
+                                                    4: [6, 3, 1, 0, 0, 0],
+                                                    5: [3, 0, 1, 0, 0, 6],
+                                                    6: [2.5, 2.5, 2.5, 2.5, 0, 0],
+                                                    7: [3, 3, 3, 0, 1, 0],
+                                                    8: [0, 0, 0, 0, 0, 1],}):
         """Generate locations and paths for the game level, indexing from top to bottom and from left to right"""
         self.now_pivots, now_pivots = [], [] # [position, paths, type]
         
@@ -119,7 +128,7 @@ class MapScene:
                 self.now_pivots.append(UI.Icon(icon=self.icons[p[2]], place=p[0], 
                                                attr={'layer': col + (-1 if self.now_step == -1 else 0), 'paths': [now_pivots[col + 1][to][0] for to in p[1]], 'shift_x': 0, 'shift_y': 2}, 
                                                func=self.enter_room, args={p[2]}, eventSystem=self.eventSys))
-        
+
     def next_map(self):
         
         pass
@@ -151,11 +160,11 @@ class MapScene:
         # room icons draw
         for p in self.now_pivots:
             for path in p.attr['paths']:
-                pg.draw.line(self.screen, (64, 64, 44), p.place, path, width=3)
+                pg.draw.line(self.screen, (64, 64, 44), p.place, path, width=3) ### Need Dash Line
             pg.draw.circle(self.screen, (234, 234, 234), p.place, 4.0)
         for p in self.now_pivots:
             p.draw(self.screen, state='enable' 
-                   if p.attr['layer'] == self.now_step else 'disable')
+                   if p.attr['layer'] == self.now_step else 'disable') # Need Specific Enable and X Mark
         
         # Draw Menu
         self.menu.draw(self.screen)
