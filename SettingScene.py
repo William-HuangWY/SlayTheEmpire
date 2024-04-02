@@ -1,5 +1,6 @@
 from GameUtils import pg
 from GameUtils import UI
+from GameUtils import pd
 
 class SettingScene:
     def __init__(self, screen:pg.surface, eventSystem, paths, last_scene: str, settype:int = 0):
@@ -17,6 +18,7 @@ class SettingScene:
         self.eventSys.trigger_event('switch_scene_instant', index=self.last_scene)
     
     def retrun_menu(self):
+        self.paths['GAMESTATUS'].commit()
         self.eventSys.trigger_event('game_reload')
         self.eventSys.trigger_event('switch_scene_instant', index='Initial')
     

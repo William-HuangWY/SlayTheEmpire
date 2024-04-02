@@ -1,6 +1,6 @@
 from GameUtils import pg, pd
 from GameUtils import UI
-from GameUtils import randint
+from GameUtils import randint, choices
 
 class MapScene:
     def __init__(self, screen:pg.surface, eventSystem, paths, menu):
@@ -56,8 +56,9 @@ class MapScene:
         # Generate pivots points (random)
         buildin_config = pd.read_sql(f"SELECT * FROM GAMEBUILDIN", paths['GAMEBUILDIN'])
         lys, pts = [int(i) for i in buildin_config[f"Level_{self.now_level}"][0].split(',')]
-        self.generate_pivots(layers=lys, points=pts)
-        ### Fix Room Type Posibility & Available Player Path Selection ###
+        pivots_info = self.generate_pivots(layers=lys, points=pts, saved=map_status['Map'][0])
+        paths['GAMESTATUS'].execute(f"UPDATE GAMESTATUS SET Map = '{pivots_info}';")
+        ### Available Player Path Selection ###
         
         # event registering
         self.register_events()
@@ -65,7 +66,7 @@ class MapScene:
     def register_events(self):
         pass
     
-    def generate_pivots(self, layers: int, points: int, x_shift_range:int = 40, y_shift_range:int = 5,
+    def generate_pivots(self, layers: int, points: int, x_shift_range:int = 40, y_shift_range:int = 5, saved:str ='', sep='_',
                         defined_posibility:dict = { 0: [1, 0, 0, 0, 0, 0],
                                                     1: [5, 0, 3, 0, 2, 0],
                                                     2: [1, 8, 0.5, 0, 0, 0.5],
@@ -78,13 +79,29 @@ class MapScene:
         """Generate locations and paths for the game level, indexing from top to bottom and from left to right"""
         self.now_pivots, now_pivots = [], [] # [position, paths, type]
         
+        # Load Map pivots
+        if len(saved):
+            for pivot_data in saved.split('\n'):
+                pt = [p_data.strip() for p_data in pivot_data.split(',')]
+                to_pos = [float(tpos) for tpos in pt[6].split(sep) if len(tpos)]
+                self.now_pivots.append(UI.Icon(icon=self.icons[int(pt[0])], place=tuple(float(pos) for pos in pt[1].split(sep)),
+                                               attr={'layer': int(pt[2]), 'index': int(pt[3]), 'selected': bool(int(pt[4])),
+                                                     'paths': [[int(to) for to in pt[5].split(sep) if len(to)],
+                                                               [tuple([to_pos[i], to_pos[i + 1]]) for i in range(0, len(to_pos), 2)]],
+                                                     'shift_x': int(pt[7]), 'shift_y': int(pt[8])},
+                                               func=self.enter_room, args={int(pt[0])}, eventSystem=self.eventSys))
+            return saved
+        
+        # OR Generate New
         for col in range(layers): # locations
             column = []
             p_dx = 275 + self.wd_lim * 0.65 * (col + 1) // layers
+                
             for row in range(points):
                 p_dy =  75 + self.menu.ht + self.ht_lim * 0.65 * (row + 1) // points
                 if(randint(0, 1)) or row == points - 1 and len([p for p in column if p is not None]) == 0:
-                    column.append([(p_dx + randint(-x_shift_range, x_shift_range), p_dy + randint(-y_shift_range, y_shift_range)), list(), randint(0, 5)])
+                    column.append([(p_dx + randint(-x_shift_range, x_shift_range), p_dy + randint(-y_shift_range, y_shift_range)), list(), 
+                                   choices(range(len(defined_posibility[col])), weights=defined_posibility[col])[0]])
                 else:
                     column.append(None)
                     
@@ -113,21 +130,22 @@ class MapScene:
         # Boss Location
         for p in now_pivots[-1]:
             if p is not None: p[1] = [0]
-        now_pivots.append([[(1740, 585), [], 7]]) ###
+        now_pivots.append([[(1740, 585), [], 7]])
         
-        '''
-        for column in now_pivots:
-            print(now_pivots.index(column), end=': ')
-            for i in range(len(column)): print(f'({i})-{column[i]}', end=' / ')
-            print()
-        #'''
-        
+        map_data = list()
         for column in now_pivots:
             col = now_pivots.index(column)
             for p in [p for p in column if p is not None]:
+                layer, index = col + (-1 if self.now_step == -1 else 0), column.index(p)
+                point_to = [now_pivots[col + 1][to][0] for to in p[1]]
+                map_data.append(', '.join([str(p[2]), sep.join(str(x) for x in p[0]), str(layer), 
+                                       str(index), str(int(False)), sep.join(str(x) for x in p[1]), 
+                                       sep.join(sep.join(str(y) for y in x) for x in point_to), '0', '2']))
                 self.now_pivots.append(UI.Icon(icon=self.icons[p[2]], place=p[0], 
-                                               attr={'layer': col + (-1 if self.now_step == -1 else 0), 'paths': [now_pivots[col + 1][to][0] for to in p[1]], 'shift_x': 0, 'shift_y': 2}, 
+                                               attr={'layer': layer, 'index': index, 'selected': False,
+                                                     'paths': [p[1], point_to], 'shift_x': 0, 'shift_y': 2}, 
                                                func=self.enter_room, args={p[2]}, eventSystem=self.eventSys))
+        return '\n'.join(map_data)
 
     def next_map(self):
         
@@ -159,12 +177,16 @@ class MapScene:
         
         # room icons draw
         for p in self.now_pivots:
-            for path in p.attr['paths']:
+            for path in p.attr['paths'][1]:
                 pg.draw.line(self.screen, (64, 64, 44), p.place, path, width=3) ### Need Dash Line
             pg.draw.circle(self.screen, (234, 234, 234), p.place, 4.0)
+        current_pivot = [pivot for pivot in self.now_pivots if 
+                         pivot.attr['layer'] == self.now_step and pivot.attr['index'] == self.now_enter]
         for p in self.now_pivots:
-            p.draw(self.screen, state='enable' 
-                   if p.attr['layer'] == self.now_step else 'disable') # Need Specific Enable and X Mark
+            pivot_state = 'disable'
+            if self.now_step == -1: pivot_state = 'enable' if p.attr['layer'] == -1 else 'disable'
+            elif p.attr['layer'] == current_pivot[0].attr['layer'] + 1 and p.attr['index'] in current_pivot[0].attr['paths'][0]: pivot_state = 'enable'
+            p.draw(self.screen, state=pivot_state) ### Need Specific Enable and X Mark
         
         # Draw Menu
         self.menu.draw(self.screen)

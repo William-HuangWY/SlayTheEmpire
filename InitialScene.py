@@ -9,7 +9,7 @@ class InitialScene:
         self.eventSys = eventSystem
         self.paths = paths
         self.wd_lim, self.ht_lim = screen.get_size()
-        self.enable_load = True if int(pd.read_sql(f"SELECT * FROM GAMESTATUS", paths['GAMESTATUS'])['Step'][0]) >= 0 else False
+        self.enable_load = True if len(pd.read_sql(f"SELECT * FROM GAMESTATUS", paths['GAMESTATUS'])['Map'][0]) else False
         
         # Overlay
         self.alpha = 255
@@ -50,7 +50,7 @@ class InitialScene:
                 confirm = messagebox.askyesno("Confirmation", "Are you sure to abandon last game save ?\n (Reload Is Required)")
                 if confirm:
                     columns = pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS']).columns
-                    default_status = ['-1', '1', '0', '-1', '0', '', '', '']
+                    default_status = ['-1', '1', '-1', '-1', '0', '', '', '', '']
                     self.paths['GAMESTATUS'].execute(f"DELETE FROM GAMESTATUS;")
                     self.paths['GAMESTATUS'].commit()
                     self.paths['GAMESTATUS'].execute(f"INSERT INTO GAMESTATUS ({', '.join(columns)}) VALUES ({', '.join(['?' for _ in columns])});", default_status)

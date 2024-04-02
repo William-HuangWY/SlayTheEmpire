@@ -1,7 +1,7 @@
 import pygame as pg
 import pandas as pd
 from typing import Callable
-from random import randint, uniform
+from random import randint, choices, uniform
 
 # class GameSave:
 #       def __init__(self) -> None:
