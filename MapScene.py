@@ -15,8 +15,10 @@ class MapScene:
         # Load Config
         map_status = pd.read_sql(f"SELECT * FROM GAMESTATUS", paths['GAMESTATUS'])
         self.now_step = int(map_status['Step'][0])
-        self.now_enter = int(map_status['Enter'][0])
+        self.now_enter = map_status['Enter'][0].split(',')
         self.now_level = int(map_status['Level'][0])
+        self.enable_click = True
+        print(f"self.now_enter: {self.now_enter}")
         
         # map bg, watermarks
         self.bg = pg.image.load(self.paths['MapScenceBG']).convert()
@@ -58,7 +60,6 @@ class MapScene:
         lys, pts = [int(i) for i in buildin_config[f"Level_{self.now_level}"][0].split(',')]
         pivots_info = self.generate_pivots(layers=lys, points=pts, saved=map_status['Map'][0])
         paths['GAMESTATUS'].execute(f"UPDATE GAMESTATUS SET Map = '{pivots_info}';")
-        ### Available Player Path Selection ###
         
         # event registering
         self.register_events()
@@ -89,7 +90,7 @@ class MapScene:
                                                      'paths': [[int(to) for to in pt[5].split(sep) if len(to)],
                                                                [tuple([to_pos[i], to_pos[i + 1]]) for i in range(0, len(to_pos), 2)]],
                                                      'shift_x': int(pt[7]), 'shift_y': int(pt[8])},
-                                               func=self.enter_room, args={int(pt[0])}, eventSystem=self.eventSys))
+                                               func=self.enter_room, args=[int(pt[0]), int(pt[3])], eventSystem=self.eventSys))
             return saved
         
         # OR Generate New
@@ -144,17 +145,18 @@ class MapScene:
                 self.now_pivots.append(UI.Icon(icon=self.icons[p[2]], place=p[0], 
                                                attr={'layer': layer, 'index': index, 'selected': False,
                                                      'paths': [p[1], point_to], 'shift_x': 0, 'shift_y': 2}, 
-                                               func=self.enter_room, args={p[2]}, eventSystem=self.eventSys))
+                                               func=self.enter_room, args=[p[2], index], eventSystem=self.eventSys))
         return '\n'.join(map_data)
 
     def next_map(self):
         
         pass
     
-    def enter_room(self, tp: int):
-        print('enter room:', tp)
-        pass
-    
+    def enter_room(self, tp: int, pdex: int):
+        room_attrs = {'room_index': tp, 'pivot_index': pdex, 'event index': ''}
+        self.paths['GAMESTATUS'].execute(f"UPDATE GAMESTATUS set Enter = '{','.join(str(i) for i in room_attrs.values())}';")
+        self.eventSys.trigger_event('generate_room_scene', **room_attrs)
+        
     def build(self, input, deltaTime):
         '''Build all logic and room icons''' 
         self.menu.attr['deltaTime'] = deltaTime
@@ -180,11 +182,12 @@ class MapScene:
             for path in p.attr['paths'][1]: draw_dashed_line(self.screen, p.place, path, thickness=3)
             pg.draw.circle(self.screen, (234, 234, 234), p.place, 4.0)
         current_pivot = [pivot for pivot in self.now_pivots if 
-                         pivot.attr['layer'] == self.now_step and pivot.attr['index'] == self.now_enter]
+                         pivot.attr['layer'] == self.now_step ] ### and pivot.attr['index'] == self.now_enter]
         for p in self.now_pivots:
             pivot_state = 'disable'
             if self.now_step == -1: pivot_state = 'enable' if p.attr['layer'] == -1 else 'disable'
             elif p.attr['layer'] == current_pivot[0].attr['layer'] + 1 and p.attr['index'] in current_pivot[0].attr['paths'][0]: pivot_state = 'enable'
+            if not self.enable_click: pivot_state = 'disable'
             p.draw(self.screen, state=pivot_state) ### Need Specific Enable and X Mark
         
         # Draw Menu

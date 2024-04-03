@@ -4,7 +4,7 @@ from typing import Callable
 from random import randint, choices, uniform
 
 def draw_dashed_line(screen: pg.surface, p1: tuple[float, float], p2: tuple[float, float],
-                     color:tuple[int, int, int] = (64, 64, 64), dash_length:int = 12, gap_length:int = 6, thickness:int = 1):
+                     color:tuple[int, int, int] = (64, 64, 64), dash_length:int = 8, gap_length:int = 10, thickness:int = 1):
     x, y = p1
     dx, dy = p2[0] - x, p2[1] - y
     d, shft = (dx ** 2 + dy ** 2) ** 0.5, 1

@@ -37,6 +37,7 @@ class GameWindow:
         self.eventSystem.register_event_handler('switch_scene', self.switch_scene)
         self.eventSystem.register_event_handler('switch_scene_instant', self.switch_scene_instant)
         self.eventSystem.register_event_handler('switch_input_state', self.switch_input_state)
+        self.eventSystem.register_event_handler('generate_room_scene', self.generate_room_scene)
         self.eventSystem.register_event_handler('call_setting', self.call_setting)
         self.eventSystem.register_event_handler('game_reload', self.reload)
     
@@ -52,6 +53,9 @@ class GameWindow:
             case 0: self.enableInput = False
             case 1: self.enableInput = True
 
+    def generate_room_scene(self, kwargs: dict):
+        print('generate_room_scene:', kwargs)
+
     def call_setting(self, kwargs: dict):
         if 'typeset' in kwargs: self.scenes['Setting'].tp = kwargs['typeset']
         self.scenes['Setting'].masked = False
@@ -63,11 +67,13 @@ class GameWindow:
         self.scenes = self.load_scenes(self.paths)
         
     def load_scenes(self, paths):
+        # room_names = { 0: ['Mob'], 1: ['Elite'], 2: ['Unknown'], 3: ['Treasure'],
+        #               4: ['Merchant'], 5: ['Camp'], 6: ['Entrance'], 7: ['Key'], 8: ['Passed']}
         return {
             'Initial': InitialScene(self.screen, self.eventSystem, paths),
             'MapScene': MapScene(self.screen, self.eventSystem, paths, self.menu),
-            
             'Setting': SettingScene(self.screen, self.eventSystem, self.paths, self.scene),
+            'Room': None,
             'Transition': None,
             }
         
