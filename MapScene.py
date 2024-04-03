@@ -1,5 +1,5 @@
 from GameUtils import pg, pd
-from GameUtils import UI
+from GameUtils import UI, draw_dashed_line
 from GameUtils import randint, choices
 
 class MapScene:
@@ -177,8 +177,7 @@ class MapScene:
         
         # room icons draw
         for p in self.now_pivots:
-            for path in p.attr['paths'][1]:
-                pg.draw.line(self.screen, (64, 64, 44), p.place, path, width=3) ### Need Dash Line
+            for path in p.attr['paths'][1]: draw_dashed_line(self.screen, p.place, path, thickness=3)
             pg.draw.circle(self.screen, (234, 234, 234), p.place, 4.0)
         current_pivot = [pivot for pivot in self.now_pivots if 
                          pivot.attr['layer'] == self.now_step and pivot.attr['index'] == self.now_enter]

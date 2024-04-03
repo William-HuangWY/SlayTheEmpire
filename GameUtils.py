@@ -3,6 +3,19 @@ import pandas as pd
 from typing import Callable
 from random import randint, choices, uniform
 
+def draw_dashed_line(screen: pg.surface, p1: tuple[float, float], p2: tuple[float, float],
+                     color:tuple[int, int, int] = (64, 64, 64), dash_length:int = 12, gap_length:int = 6, thickness:int = 1):
+    x, y = p1
+    dx, dy = p2[0] - x, p2[1] - y
+    d, shft = (dx ** 2 + dy ** 2) ** 0.5, 1
+    interval = (dash_length / d, gap_length / d)
+
+    for i in range(int(d / (dash_length + gap_length)) * 2):
+        if (i + shft) % 2 == 0:
+             pg.draw.line(screen, color, (x, y), (x + dx * interval[0], y + dy * interval[0]), width=thickness)
+             x += dx * interval[0]; y += dy * interval[0]
+        else: x += dx * interval[1]; y += dy * interval[1]
+
 # class GameSave:
 #       def __init__(self) -> None:
 #            pass
