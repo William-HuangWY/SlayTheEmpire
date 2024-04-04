@@ -55,6 +55,19 @@ class GameWindow:
 
     def generate_room_scene(self, kwargs: dict):
         print('GameWindow - generate_room_scene:', kwargs)
+        # {'room_index': ?, 'pivot_index': 0, 'event index': ''}
+        match kwargs['room_index']:
+            case 0: room_scene = None
+            case 1: room_scene = None
+            case 2: room_scene = None
+            case 3: room_scene = None
+            case 4: room_scene = None
+            case 5: room_scene = None
+            case 6: room_scene = None
+            case 7: room_scene = None
+            # case 8: room_scene = None # Passed
+        
+        self.scenes['Room'] = BattleScene(self.screen, self.eventSystem, self.paths, self.menu, settype=(-1, -1))
 
     def call_setting(self, kwargs: dict):
         if 'typeset' in kwargs: self.scenes['Setting'].tp = kwargs['typeset']

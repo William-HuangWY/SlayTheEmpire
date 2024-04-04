@@ -18,6 +18,7 @@ Gamebuildin_tb = 'GAMEBUILDIN'
 GamePaths = {
     'GameDataFolder': join(directory, gameDataFolder),
     'InitialSceneBG': join(directory, gameDataFolder, sourceGraphFolder, 'InitialScenceBG.png'),
+    'FrontGateBG': join(directory, gameDataFolder, sourceGraphFolder, 'FrontGateBG.png'),
     'MapScenceBG': join(directory, gameDataFolder, sourceGraphFolder, 'MapScenceBG.png'),
     'MapWatermarks': join(directory, gameDataFolder, sourceGraphFolder, 'MapWatermarks.png'),
     'MenuBarBG': join(directory, gameDataFolder, sourceGraphFolder, 'MenuBarBG.png'),

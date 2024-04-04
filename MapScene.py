@@ -20,7 +20,7 @@ class MapScene:
         self.enable_click = True
         print(f"MapScene - self.now_enter: {self.now_enter}") ### Determine whether entered room
         
-        # map bg, watermarks
+        # Map bg, watermarks
         self.bg = pg.image.load(self.paths['MapScenceBG']).convert()
         watermarks = pg.image.load(self.paths['MapWatermarks']).convert_alpha()
         self.watermarks = []
@@ -155,7 +155,8 @@ class MapScene:
     def enter_room(self, tp: int, pdex: int):
         room_attrs = {'room_index': tp, 'pivot_index': pdex, 'event index': ''}
         self.paths['GAMESTATUS'].execute(f"UPDATE GAMESTATUS set Enter = '{','.join(str(i) for i in room_attrs.values())}';")
-        self.eventSys.trigger_event('generate_room_scene', **room_attrs)
+        room_attrs.pop('pivot_index'); self.eventSys.trigger_event('generate_room_scene', **room_attrs)
+        self.eventSys.trigger_event('switch_scene_instant', index='Room')
         
     def build(self, input, deltaTime):
         '''Build all logic and room icons''' 
@@ -181,8 +182,8 @@ class MapScene:
         for p in self.now_pivots:
             for path in p.attr['paths'][1]: draw_dashed_line(self.screen, p.place, path, thickness=3)
             pg.draw.circle(self.screen, (234, 234, 234), p.place, 4.0)
-        current_pivot = [pivot for pivot in self.now_pivots if 
-                         pivot.attr['layer'] == self.now_step ] ### and pivot.attr['index'] == self.now_enter]
+        current_pivot = [pivot for pivot in self.now_pivots if
+                         pivot.attr['layer'] == self.now_step and pivot.attr['index'] == int(self.now_enter[1])]
         for p in self.now_pivots:
             pivot_state = 'disable'
             if self.now_step == -1: pivot_state = 'enable' if p.attr['layer'] == -1 else 'disable'
