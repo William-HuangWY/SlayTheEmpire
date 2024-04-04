@@ -54,7 +54,7 @@ class GameWindow:
             case 1: self.enableInput = True
 
     def generate_room_scene(self, kwargs: dict):
-        print('generate_room_scene:', kwargs)
+        print('GameWindow - generate_room_scene:', kwargs)
 
     def call_setting(self, kwargs: dict):
         if 'typeset' in kwargs: self.scenes['Setting'].tp = kwargs['typeset']

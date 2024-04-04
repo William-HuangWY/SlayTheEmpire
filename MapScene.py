@@ -18,7 +18,7 @@ class MapScene:
         self.now_enter = map_status['Enter'][0].split(',')
         self.now_level = int(map_status['Level'][0])
         self.enable_click = True
-        print(f"self.now_enter: {self.now_enter}")
+        print(f"MapScene - self.now_enter: {self.now_enter}") ### Determine whether entered room
         
         # map bg, watermarks
         self.bg = pg.image.load(self.paths['MapScenceBG']).convert()
