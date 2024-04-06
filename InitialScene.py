@@ -33,7 +33,7 @@ class InitialScene:
         self.cloudEffects_pos = [(900, 50), (40, 400), (600, 750)]
         self.cloudEffects_speed = [-80, 40, -70]
         
-        # event registering
+        # Event registering
         self.game_active = True
         self.register_events()
 
@@ -50,7 +50,7 @@ class InitialScene:
                 confirm = messagebox.askyesno("Confirmation", "Are you sure to abandon last game save ?\n (Reload Is Required)")
                 if confirm:
                     columns = pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS']).columns
-                    default_status = ['-1', '1', '-1,-1,', '-1', '0', '', '', '', '']
+                    default_status = ['-1', '1', '-1,-1,', '-1', '0', '', '', '', '', '']
                     self.paths['GAMESTATUS'].execute(f"DELETE FROM GAMESTATUS;")
                     self.paths['GAMESTATUS'].commit()
                     self.paths['GAMESTATUS'].execute(f"INSERT INTO GAMESTATUS ({', '.join(columns)}) VALUES ({', '.join(['?' for _ in columns])});", default_status)

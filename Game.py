@@ -27,6 +27,7 @@ GamePaths = {
     'CloudEffect2': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud2.png'),
     'CloudEffect3': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud3.png'),
     'TorchSprite': join(directory, gameDataFolder, sourceGraphFolder, 'TorchSprite.png'),
+    'BatSprite': join(directory, gameDataFolder, sourceGraphFolder, 'BatSprite.png'),
     'MapIcons': join(directory, gameDataFolder, sourceGraphFolder, 'MapIcons.png'),
     'MenuIcons': join(directory, gameDataFolder, sourceGraphFolder, 'MenuIcons.png'),
 }
@@ -56,10 +57,10 @@ if __name__ == '__main__':
             break
     
     # Check Game Status
-    status_columns = ['Step', 'Level', 'Enter', 'Hp', 'Money', 'Cards', 'Potions', 'Fragments', 'Map']
+    status_columns = ['Step', 'Level', 'Enter', 'Hp', 'Money', 'Cards', 'Potions', 'Equipment', 'Fragments', 'Map']
     GamePaths[GameStatus_tb], existed = OpenTb(GameStatus_tb, status_columns)
     if not existed:
-        default_status = ['-1', '1', '-1,-1,', '-1', '0', '', '', '', '']
+        default_status = ['-1', '1', '-1,-1,', '-1', '0', '', '', '', '', '']
         GamePaths[GameStatus_tb].execute(f"INSERT INTO {GameStatus_tb} ({', '.join(status_columns)}) VALUES ({', '.join(['?' for _ in default_status])});", list(default_status))
         GamePaths[GameStatus_tb].commit()
         

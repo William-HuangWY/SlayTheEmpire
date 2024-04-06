@@ -1,4 +1,5 @@
 from GameUtils import pg, pd
+from GameUtils import randint, choices
 
 class BattleScene:
     def __init__(self, screen:pg.surface, eventSystem, paths, menu, settype: tuple[int, int]):
@@ -19,7 +20,7 @@ class BattleScene:
         self.alpha = 255
         self.overlay = pg.Surface((self.wd_lim, self.ht_lim), pg.SRCALPHA)
 
-        # battle bg
+        # Battle bg
         bg_mapping = {
             0: '',
             1: 'FrontGateBG',
@@ -29,26 +30,86 @@ class BattleScene:
         }
         self.bg = pg.image.load(self.paths[bg_mapping[self.now_level]]).convert()
         
+        # Ornamental Sprite ('src', (num: row, col), [init_pos: x, y])
+        sprite_mapping = {
+            0: ['', (0, 0), [0, 0]],
+            1: ['BatSprite', (1, 14), [800, 320]],
+            2: ['', (0, 0), [0, 0]],
+            3: ['', (0, 0), [0, 0]],
+            4: ['', (0, 0), [0, 0]],
+        }
+        Sprite = pg.image.load(self.paths[sprite_mapping[self.now_level][0]]).convert_alpha()
+        self.sprite = [[], 0.0, sprite_mapping[self.now_level][2]]
+        self.sprite_attr = dict()
+        
+        scale = 1
+        sprite_sz = (Sprite.get_size()[0] // sprite_mapping[self.now_level][1][1], Sprite.get_size()[1] // sprite_mapping[self.now_level][1][0])
+        for row in range(sprite_mapping[self.now_level][1][0]):
+            for col in range(sprite_mapping[self.now_level][1][1]):
+                top_left_x = col * sprite_sz[0]
+                top_left_y = row * sprite_sz[1]
+                block_surface = Sprite.subsurface((top_left_x, top_left_y, sprite_sz[0], sprite_sz[1]))
+                block_surface = pg.transform.scale(block_surface, (sprite_sz[0] * scale, sprite_sz[1] * scale))
+                self.sprite[0].append(block_surface)
+
+
         # event registering
         self.register_events()
 
     def register_events(self):
         pass
     
+    def play_effect(self, input, deltaTime):
+        
+        match self.now_level:
+            case 0: pass
+            case 1:
+                if 1 not in self.sprite_attr: self.sprite_attr[1] = [0.0, 1, 255] # time_elpase, transparency
+                if self.sprite[2] == [800, 320]: # stay at init position
+                    if (input[0] == 1 and ((input[1][0] - 825) ** 2 + (input[1][1] - 345) ** 2) ** 0.5 <= 20) \
+                        or (self.sprite_attr[1][0] >= 45.0):
+                        self.sprite_attr[1][0] = 0.0
+                        self.sprite[2][1] += 1.0
+                    else:
+                        if self.sprite[1] < 1.0: self.sprite[1] += deltaTime * 0.1
+                        else: self.sprite[1] += deltaTime * 1.5
+                        self.sprite[1] = 0.0 if self.sprite[1] >= 2.0 else self.sprite[1]
+                    self.sprite_attr[1][2] = 255 if self.sprite_attr[1][2] + deltaTime * 100 > 255 else self.sprite_attr[1][2] + deltaTime * 100
+                else:
+                    if self.sprite[2][0] > -100: # keep flying
+                        self.sprite[2][0] -= deltaTime * 250 # x position
+                        self.sprite[2][1] += self.sprite_attr[1][1] * choices([1, -1], weights=[9, 1])[0] * deltaTime * 80 # y position
+                        if abs(self.sprite[2][1] - 320) >= 40: self.sprite_attr[1][1] *= -1
+                        self.sprite[1] = 5.0 if self.sprite[1] >= 9.0 else self.sprite[1] + deltaTime * 15
+                        self.sprite_attr[1][2] = 255
+                    elif self.sprite_attr[1][0] >= 30.0:
+                        self.sprite_attr[1][0] = 0.0
+                        self.sprite[2] = [800, 320]
+                        self.sprite_attr[1][2] = 0
+                
+                self.sprite_attr[1][0] += deltaTime
+                self.sprite[0][int(self.sprite[1])].set_alpha(int(self.sprite_attr[1][2]))
+                
+            case 2: pass
+            case 3: pass
+            case 4: pass
+    
     def build(self, input, deltaTime):
         '''Build all''' 
         # Transparency
         self.alpha -= deltaTime * 300
         self.alpha = self.alpha if self.alpha >= 0 else 0
-        
+         
         self.menu.attr['deltaTime'] = deltaTime
         
+        self.play_effect(input, deltaTime)
         self.render()
-        return True
+        return True    
 
     def render(self):
         '''render all units'''
         self.screen.blit(self.bg, (0, 0))
+        self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
         
         self.overlay.fill((0, 0, 0, self.alpha))
         self.screen.blit(self.overlay, (0, 0))

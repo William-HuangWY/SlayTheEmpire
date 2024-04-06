@@ -18,18 +18,18 @@ class TransitionAnim:
         # Bg
         self.bg = pg.image.load(self.paths['TransitionBG']).convert()
         
-        # Torch
-        num_x, num_y = 6, 2
+        # Ornamental Sprite
+        num_row, num_col = 2, 6
         self.torch_clip = [0.0, 6.0] # index, max_index
         self.torch_blocks = []
         
         TorchSprite = pg.image.load(self.paths['TorchSprite']).convert_alpha() # 1920x640
         sprite_wd, sprite_ht = TorchSprite.get_size()
-        sprite_sz = (sprite_wd // num_x, sprite_ht // num_y)
+        sprite_sz = (sprite_wd // num_col, sprite_ht // num_row)
         
         scale = 2
-        for row in range(num_y):
-            for col in range(num_x):
+        for row in range(num_row):
+            for col in range(num_col):
                 top_left_x = col * sprite_sz[0]
                 top_left_y = row * sprite_sz[1]
                 block_surface = TorchSprite.subsurface((top_left_x, top_left_y, sprite_sz[0], sprite_sz[1]))
@@ -39,12 +39,12 @@ class TransitionAnim:
         sprite_sz = tuple([i * scale for i in sprite_sz])
         self.torch_pos = (resolution[0] // 2 - sprite_sz[0] // 2 + 50, resolution[1] // 2 - sprite_sz[1] // 2 - 46)
         
-        # loading BarRect
+        # Loading BarRect
         self.bar_origin_wd = 660
         self.Bar_sz = (660, 16)
         self.Bar_pos = (632, 698)
         
-        # pepper salt (X)
+        # Pepper salt (X)
         # ...
         
     def build(self, input, deltaTime, fadding:float = 1.0):

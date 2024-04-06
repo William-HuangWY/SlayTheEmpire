@@ -61,7 +61,7 @@ class MapScene:
         pivots_info = self.generate_pivots(layers=lys, points=pts, saved=map_status['Map'][0])
         paths['GAMESTATUS'].execute(f"UPDATE GAMESTATUS SET Map = '{pivots_info}';")
         
-        # event registering
+        # Event registering
         self.register_events()
 
     def register_events(self):
