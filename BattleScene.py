@@ -18,7 +18,7 @@ class BattleScene:
         
         # Overlay
         self.alpha = 255
-        self.overlay = pg.Surface((self.wd_lim, self.ht_lim), pg.SRCALPHA)
+        self.overlay = pg.Surface(screen.get_size(), pg.SRCALPHA)
 
         # Battle bg
         bg_mapping = {
@@ -29,6 +29,14 @@ class BattleScene:
             4: '',
         }
         self.bg = pg.image.load(self.paths[bg_mapping[self.now_level]]).convert()
+        
+        # Deck
+        # self.character = 1
+        card = pg.image.load(self.paths['Deck1']).convert_alpha()
+        card_sz = (card.get_size()[0] // 3, card.get_size()[1] // 1)
+        self.cards = []
+        for i in range(3):
+            self.cards.append(card.subsurface((card_sz[0] * i, 0, card_sz[0], card_sz[1])))
         
         # Ornamental Sprite ('src', (num: row, col), [init_pos: x, y])
         sprite_mapping = {
@@ -78,8 +86,8 @@ class BattleScene:
                 else:
                     if self.sprite[2][0] > -100: # keep flying
                         self.sprite[2][0] -= deltaTime * 250 # x position
-                        self.sprite[2][1] += self.sprite_attr[1][1] * choices([1, -1], weights=[9, 1])[0] * deltaTime * 80 # y position
-                        if abs(self.sprite[2][1] - 320) >= 40: self.sprite_attr[1][1] *= -1
+                        self.sprite[2][1] += self.sprite_attr[1][1] * choices([1, -1], weights=[9, 1])[0] * deltaTime * 120 # y position
+                        if abs(self.sprite[2][1] - 320) >= 60: self.sprite_attr[1][1] *= -1
                         self.sprite[1] = 5.0 if self.sprite[1] >= 9.0 else self.sprite[1] + deltaTime * 15
                         self.sprite_attr[1][2] = 255
                     elif self.sprite_attr[1][0] >= 30.0:
@@ -111,6 +119,11 @@ class BattleScene:
         self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
         
+        # pg.draw.rect(self.screen, (255, 255, 255), pg.Rect(200, 800, 200, 280))
+        self.screen.blit(self.cards[0], self.cards[0].get_rect(center=(200, 800)))
+        self.screen.blit(self.cards[1], self.cards[1].get_rect(center=(400, 800)))
+        self.screen.blit(self.cards[2], self.cards[2].get_rect(center=(600, 800)))
+    
         self.overlay.fill((0, 0, 0, self.alpha))
         self.screen.blit(self.overlay, (0, 0))
         

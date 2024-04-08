@@ -13,7 +13,7 @@ class InitialScene:
         
         # Overlay
         self.alpha = 255
-        self.overlay = pg.Surface((self.wd_lim, self.ht_lim), pg.SRCALPHA)
+        self.overlay = pg.Surface(screen.get_size(), pg.SRCALPHA)
         
         # UI
         title = 'Slay The Empire'
