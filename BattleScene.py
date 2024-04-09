@@ -33,7 +33,8 @@ class BattleScene:
         
         # Deck
         self.character = 1
-        self.deck = Deck(self.paths[f'Deck{self.character}'], self.paths[f'Deck{self.character}_Icons'], self.character)
+        self.deck = Deck(self.paths[f'Deck{self.character}'], self.paths[f'Deck{self.character}_Icons'], self.character,
+                         cards=None)
         
         # Ornamental Sprite ('src', (num: row, col), [init_pos: x, y])
         sprite_mapping = {
@@ -110,7 +111,10 @@ class BattleScene:
         self.render()
         
         # Build Deck
-        self.deck.build(self.screen, input)
+        focus = self.deck.build(self.screen, input)
+        if focus:
+            # cards white mask and card high light
+            pass
         
         # Overlay
         self.overlay.fill((0, 0, 0, self.alpha))

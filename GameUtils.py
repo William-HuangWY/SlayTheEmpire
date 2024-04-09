@@ -807,7 +807,7 @@ class UI:
             for rect in self.rects: rect.draw(screen, highlightSizeAmplify=0.05)
 
 class Deck:
-    def __init__(self, deck_path: str, card_icon_path: str, deck_index: int, cards:list[list[int, int]] = None) -> None:
+    def __init__(self, deck_path: str, card_icon_path: str, deck_index: int, cards:list = None) -> None:
         self.cards = []
         
         # Card bg
@@ -833,11 +833,14 @@ class Deck:
         
         # Card Objs
         temp_num = 6
+        cards # all cards' information
         self.cards = [self.Card(self.cards_bgs[i % 3], self.card_icons[i % 2], position=(400 + i * 100, 960)) for i in range(temp_num)]
         
     def build(self, screen: pg.surface, input):
         for card in self.cards:
               card.draw(screen, energe_cost='3')
+              
+        return False
 
 
     class Card:
