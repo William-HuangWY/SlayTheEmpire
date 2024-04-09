@@ -87,6 +87,8 @@ class InitialScene:
             self.cloudEffects_pos[i] = (pos_x + move_speed * deltaTime, pos_y)
         
         self.render()
+        self.overlay.fill((0, 0, 0, self.alpha))
+        self.screen.blit(self.overlay, (0, 0))
         return self.game_active
 
     def render(self):
@@ -102,6 +104,3 @@ class InitialScene:
         self.continue_btn.draw(self.screen, state='enable' if self.enable_load else 'disable')
         self.option_btn.draw(self.screen, state='enable')
         self.quit_btn.draw(self.screen, state='enable')
-        
-        self.overlay.fill((0, 0, 0, self.alpha))
-        self.screen.blit(self.overlay, (0, 0))

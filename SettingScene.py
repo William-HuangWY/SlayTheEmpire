@@ -16,14 +16,18 @@ class SettingScene:
         
     def close(self):
         self.eventSys.trigger_event('switch_scene_instant', index=self.last_scene)
+        self.eventSys.trigger_event('set_mouse', visible=False, cursor_index=0)
+        
     
     def retrun_menu(self):
         self.paths['GAMESTATUS'].commit()
         self.eventSys.trigger_event('game_reload')
         self.eventSys.trigger_event('switch_scene_instant', index='Initial')
+        self.eventSys.trigger_event('set_mouse', visible=False, cursor_index=0)
     
     def build(self, input, deltaTime):
         '''build all'''
+        self.eventSys.trigger_event('set_mouse', visible=True, cursor_index=-1)
         match self.tp:
             case 0: self.notmal_render()
             case 1: self.ingame_render()

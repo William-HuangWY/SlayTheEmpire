@@ -14,7 +14,6 @@ class GameWindow:
     def __init__(self, paths: dict, game_name:str = '') -> None:
         pg.init()
         pg.display.set_caption(game_name)
-        
         self.size = (1920, 1080)
         
         self.screen = pg.display.set_mode(self.size, 0) # NOTRESIZABLE
@@ -31,6 +30,17 @@ class GameWindow:
         self.scene = 'Initial'
         self.scenes = self.load_scenes(self.paths)
     
+        # Cursor
+        cursors = pg.image.load(self.paths['Cursors']).convert_alpha()
+        cursor_sz = (cursors.get_size()[0] // 3, cursors.get_size()[1] // 1)
+        print(cursor_sz)
+        self.cursors = []
+        self.cursor_index = 0
+        for col in range(3): self.cursors.append(cursors.subsurface((col * cursor_sz[0], 0, cursor_sz[0], cursor_sz[1])))
+        self.mouse_pos = (960, 540)
+        self.set_mouse()
+        
+        # Events
         self.register_events()
 
     def register_events(self):
@@ -38,12 +48,14 @@ class GameWindow:
         self.eventSystem.register_event_handler('switch_scene_instant', self.switch_scene_instant)
         self.eventSystem.register_event_handler('switch_input_state', self.switch_input_state)
         self.eventSystem.register_event_handler('generate_room_scene', self.generate_room_scene)
+        self.eventSystem.register_event_handler('set_mouse', self.set_mouse)
         self.eventSystem.register_event_handler('call_setting', self.call_setting)
         self.eventSystem.register_event_handler('game_reload', self.reload)
     
     def switch_scene(self, kwargs: dict):
         self.scene = 'Transition'
-        self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 2))
+        self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 2),
+                                                 bg_index=pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS'])['Level'][0])
 
     def switch_scene_instant(self, kwargs: dict):
         self.scene = kwargs['index']
@@ -69,6 +81,13 @@ class GameWindow:
         
         self.scenes['Room'] = BattleScene(self.screen, self.eventSystem, self.paths, self.menu, settype=(-1, -1))
 
+    def set_mouse(self, kwargs: dict = dict()):
+        visible = kwargs['visible'] if 'visible' in kwargs else False
+        cursor_index = kwargs['cursor_index'] if 'cursor_index' in kwargs else 0
+        pg.mouse.set_visible(visible)
+        self.cursor_index = cursor_index
+        
+        
     def call_setting(self, kwargs: dict):
         if 'typeset' in kwargs: self.scenes['Setting'].tp = kwargs['typeset']
         self.scenes['Setting'].masked = False
@@ -90,8 +109,15 @@ class GameWindow:
             'Transition': None,
             }
         
+    def build_mouse(self, mouse_state: int, position:tuple[int, int] = None):
+        self.mouse_pos = position if position is not None else self.mouse_pos
+        if self.cursor_index != -1:
+            if mouse_state == 1: self.cursor_index = 1
+            elif mouse_state == -1: self.cursor_index = 0
+        self.screen.blit(self.cursors[self.cursor_index], self.mouse_pos)
+        
     def update(self):
-        # Update Screen Window 
+        # Update Screen Window
         input = self.userInput.get_input() if self.enableInput else [0, None]
         if input[0] == self.userInput.QUIT:
             pg.quit()
@@ -101,6 +127,9 @@ class GameWindow:
         # self.screen.fill((232, 232, 232))
         if self.scenes is None: return True
         if not self.scenes[self.scene].build(input, self.deltaTime): return False
+        
+        # Mouse
+        self.build_mouse(input[0], input[1])
         
         # Event Handle
         self.eventSystem.handle_events()

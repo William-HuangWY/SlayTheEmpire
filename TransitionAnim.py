@@ -1,7 +1,7 @@
 from GameUtils import pg
 
 class TransitionAnim:
-    def __init__(self, screen:pg.surface, eventSystem, paths, next_scene: str, lifetime:float = 3.0) -> None:
+    def __init__(self, screen:pg.surface, eventSystem, paths, next_scene: str, lifetime:float = 3.0, bg_index:int = 1) -> None:
         resolution = screen.get_size()
         self.screen = screen
         self.eventSys = eventSystem
@@ -16,7 +16,7 @@ class TransitionAnim:
         self.overlay = pg.Surface(screen.get_size(), pg.SRCALPHA)
         
         # Bg
-        self.bg = pg.image.load(self.paths['TransitionBG']).convert()
+        self.bg = pg.image.load(self.paths[f'TransitionBG{bg_index}']).convert()
         
         # Ornamental Sprite
         num_row, num_col = 2, 6
@@ -65,6 +65,9 @@ class TransitionAnim:
         elif self.time_elapse >= self.lifetime + fadding: self.eventSys.trigger_event('switch_scene_instant', index=self.next_scene)
         self.alpha = self.alpha if self.alpha <= 255 else 255
         
+        self.overlay.fill((0, 0, 0, self.alpha))
+        self.screen.blit(self.overlay, (0, 0))
+        
         return True
     
     def render(self):
@@ -73,7 +76,3 @@ class TransitionAnim:
         self.screen.blit(self.torch_blocks[int(self.torch_clip[0]) % 6], self.torch_pos) # torch light
         self.screen.blit(self.torch_blocks[int(self.torch_clip[0]  % 6 + 6)], self.torch_pos) # torch
         pg.draw.rect(self.screen, (136, 136, 136), pg.Rect(self.Bar_pos, self.Bar_sz)) # bar
-        
-        self.overlay.fill((0, 0, 0, self.alpha))
-        self.screen.blit(self.overlay, (0, 0))
-            

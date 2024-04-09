@@ -1,4 +1,5 @@
 from GameUtils import pg, pd
+from GameUtils import Deck
 from GameUtils import randint, choices
 
 class BattleScene:
@@ -31,12 +32,8 @@ class BattleScene:
         self.bg = pg.image.load(self.paths[bg_mapping[self.now_level]]).convert()
         
         # Deck
-        # self.character = 1
-        card = pg.image.load(self.paths['Deck1']).convert_alpha()
-        card_sz = (card.get_size()[0] // 3, card.get_size()[1] // 1)
-        self.cards = []
-        for i in range(3):
-            self.cards.append(card.subsurface((card_sz[0] * i, 0, card_sz[0], card_sz[1])))
+        self.character = 1
+        self.deck = Deck(self.paths[f'Deck{self.character}'], self.paths[f'Deck{self.character}_Icons'], self.character)
         
         # Ornamental Sprite ('src', (num: row, col), [init_pos: x, y])
         sprite_mapping = {
@@ -71,7 +68,7 @@ class BattleScene:
         
         match self.now_level:
             case 0: pass
-            case 1:
+            case 1: # Flying bat animation
                 if 1 not in self.sprite_attr: self.sprite_attr[1] = [0.0, 1, 255] # time_elpase, transparency
                 if self.sprite[2] == [800, 320]: # stay at init position
                     if (input[0] == 1 and ((input[1][0] - 825) ** 2 + (input[1][1] - 345) ** 2) ** 0.5 <= 20) \
@@ -79,8 +76,8 @@ class BattleScene:
                         self.sprite_attr[1][0] = 0.0
                         self.sprite[2][1] += 1.0
                     else:
-                        if self.sprite[1] < 1.0: self.sprite[1] += deltaTime * 0.1
-                        else: self.sprite[1] += deltaTime * 1.5
+                        if self.sprite[1] < 1.0: self.sprite[1] = self.sprite[1] + deltaTime * 0.1 if self.sprite[1] + deltaTime * 0.1 < 2.0 else 0.0
+                        else: self.sprite[1] = self.sprite[1] + deltaTime * 1.5 if self.sprite[1] + deltaTime * 1.5 < 2.0 else 0.0
                         self.sprite[1] = 0.0 if self.sprite[1] >= 2.0 else self.sprite[1]
                     self.sprite_attr[1][2] = 255 if self.sprite_attr[1][2] + deltaTime * 100 > 255 else self.sprite_attr[1][2] + deltaTime * 100
                 else:
@@ -97,7 +94,6 @@ class BattleScene:
                 
                 self.sprite_attr[1][0] += deltaTime
                 self.sprite[0][int(self.sprite[1])].set_alpha(int(self.sprite_attr[1][2]))
-                
             case 2: pass
             case 3: pass
             case 4: pass
@@ -112,20 +108,20 @@ class BattleScene:
         
         self.play_effect(input, deltaTime)
         self.render()
+        
+        # Build Deck
+        self.deck.build(self.screen, input)
+        
+        # Overlay
+        self.overlay.fill((0, 0, 0, self.alpha))
+        self.screen.blit(self.overlay, (0, 0))
+        
         return True    
 
     def render(self):
         '''render all units'''
         self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
-        
-        # pg.draw.rect(self.screen, (255, 255, 255), pg.Rect(200, 800, 200, 280))
-        self.screen.blit(self.cards[0], self.cards[0].get_rect(center=(200, 800)))
-        self.screen.blit(self.cards[1], self.cards[1].get_rect(center=(400, 800)))
-        self.screen.blit(self.cards[2], self.cards[2].get_rect(center=(600, 800)))
-    
-        self.overlay.fill((0, 0, 0, self.alpha))
-        self.screen.blit(self.overlay, (0, 0))
         
         # Draw Menu
         self.menu.draw(self.screen)

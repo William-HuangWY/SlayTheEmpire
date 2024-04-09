@@ -806,7 +806,58 @@ class UI:
             
             for rect in self.rects: rect.draw(screen, highlightSizeAmplify=0.05)
 
+class Deck:
+    def __init__(self, deck_path: str, card_icon_path: str, deck_index: int, cards:list[list[int, int]] = None) -> None:
+        self.cards = []
+        
+        # Card bg
+        self.cards_bgs = []
+        card_bgs = pg.image.load(deck_path).convert_alpha()
+        card_sz = (card_bgs.get_size()[0] // 3, card_bgs.get_size()[1] // 1)
+        for i in range(3): self.cards_bgs.append(card_bgs.subsurface((card_sz[0] * i, 0, card_sz[0], card_sz[1])))
+        
+        # Card Icon
+        self.card_icons = []
+        card_icons_dim = { # (rows, cols)
+            0: (0, 0),
+            1: (1, 3),
+            2: (0, 0),
+            3: (0, 0),
+            4: (0, 0),
+        }
+        card_icons = pg.image.load(card_icon_path).convert_alpha()
+        card_icon_sz = (card_icons.get_size()[0] // card_icons_dim[deck_index][1],  card_icons.get_size()[1] // card_icons_dim[deck_index][0])
+        for row in range(card_icons_dim[deck_index][0]):
+            for col in range(card_icons_dim[deck_index][1]):
+                self.card_icons.append(card_icons.subsurface((col * card_icon_sz[0], row * card_icon_sz[1], card_icon_sz[0], card_icon_sz[1])))
+        
+        # Card Objs
+        temp_num = 6
+        self.cards = [self.Card(self.cards_bgs[i % 3], self.card_icons[i % 2], position=(400 + i * 100, 960)) for i in range(temp_num)]
+        
+    def build(self, screen: pg.surface, input):
+        for card in self.cards:
+              card.draw(screen, energe_cost='3')
 
 
-# UI.Text('example', (0, 0), (200, 200), padx=10)
-# UI.Button('example', (0, 0), (400, 200), text_padx=1)
+    class Card:
+        def __init__(self, bg: pg.surface, icon: pg.surface, position: tuple[int, int]) -> None:
+            self.bg = bg
+            self.icon = icon
+            self.icon_sft = (0, -46)
+            self.energe_text_sht = (-97, -137)
+            self.set_attr(pos=position)
+            
+        def set_attr(self, pos: tuple[int, int]):
+            self.base_pos = pos
+     
+        def draw(self, screen: pg.surface, energe_cost: str):
+            cx, cy = self.base_pos
+            screen.blit(self.bg, self.bg.get_rect(center=(cx, cy)))
+            screen.blit(self.icon, self.icon.get_rect(center=(cx + self.icon_sft[0], cy + self.icon_sft[1])))
+            UI.Text(str(energe_cost), (cx + self.energe_text_sht[0], cy + self.energe_text_sht[1]), (22, 22), fg=(196, 196, 196)).draw(screen)
+            UI.Text(str(energe_cost), (cx + self.energe_text_sht[0] - 1, cy + self.energe_text_sht[1] - 1), (21, 21), fg=(234, 234, 234)).draw(screen)
+            
+            # Card Text Content
+            # UI.Text(...).draw(screen)
+
