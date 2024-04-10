@@ -111,11 +111,11 @@ class BattleScene:
         self.render()
         
         # Build Deck
-        focus = self.deck.build(self.screen, input)
-        if focus:
+        hold = self.deck.build(self.screen, input)
+        if hold:
             # cards white mask and card high light
             pass
-        
+
         # Overlay
         self.overlay.fill((0, 0, 0, self.alpha))
         self.screen.blit(self.overlay, (0, 0))

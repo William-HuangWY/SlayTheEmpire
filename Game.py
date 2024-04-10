@@ -86,6 +86,7 @@ if __name__ == '__main__':
         display_window = GameWindow(game_name=f'Slay The Empire v{version}', paths=GamePaths)
         while display_window.update():
             display_window.deltaTime = display_window.clock.tick(fps) / 1000
+            # print('FPS:', round(1 / display_window.deltaTime, 2))
             
         # Close DB connections
         GamePaths[GameStatus_tb].close()

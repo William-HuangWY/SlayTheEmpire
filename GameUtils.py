@@ -806,6 +806,7 @@ class UI:
             
             for rect in self.rects: rect.draw(screen, highlightSizeAmplify=0.05)
 
+
 class Deck:
     def __init__(self, deck_path: str, card_icon_path: str, deck_index: int, cards:list = None) -> None:
         self.cards = []
@@ -832,35 +833,70 @@ class Deck:
                 self.card_icons.append(card_icons.subsurface((col * card_icon_sz[0], row * card_icon_sz[1], card_icon_sz[0], card_icon_sz[1])))
         
         # Card Objs
-        temp_num = 6
-        cards # all cards' information
-        self.cards = [self.Card(self.cards_bgs[i % 3], self.card_icons[i % 2], position=(400 + i * 100, 960)) for i in range(temp_num)]
-        
+        cards # (all cards' information)
+        self.card_index = 0
+        self.card_hands = 6
+        self.card_hands_max = 9
+
+        temp_num = 12
+        self.cards = [self.Card(self.cards_bgs[i % 3], self.card_icons[i % 2], position=(240, 960), energe_cost=1) for i in range(temp_num)]
+        self.calulate_card_posx()
+      
+    def calulate_card_posx(self, card_padx:int = 150):
+         mid_vline = 960
+         if self.card_hands % 2 == 0:
+             self.card_posx = [mid_vline - card_padx // 2 - i * card_padx for i in range(self.card_hands // 2 - 1, 0, -1)] +\
+                     [mid_vline - card_padx // 2, mid_vline + card_padx // 2] +\
+                     [mid_vline + card_padx // 2 + i * card_padx for i in range(1, self.card_hands // 2)]
+         else: self.card_posx = [mid_vline + i * card_padx for i in range(-(self.card_hands - 1) // 2, (self.card_hands - 1) // 2 + 1, 1)]
+         
+         temp_index = 0
+         for card in self.cards[self.card_index : self.card_index + self.card_hands]:
+              card.set_attr(pos=(self.card_posx[temp_index], 960))
+              temp_index += 1
+
     def build(self, screen: pg.surface, input):
-        for card in self.cards:
-              card.draw(screen, energe_cost='3')
-              
+        mouse_pos = pg.mouse.get_pos()
+        feedback = [card.interact(mouse_pos) for card in self.cards[self.card_index : self.card_index + self.card_hands]]
+        # feedback only one
+
+        for card in self.cards[self.card_index : self.card_index + self.card_hands]:
+            card.draw(screen, input) #energe_cost:str = None
+        print(feedback)
+
         return False
 
 
     class Card:
-        def __init__(self, bg: pg.surface, icon: pg.surface, position: tuple[int, int]) -> None:
+        def __init__(self, bg: pg.surface, icon: pg.surface, position: tuple[int, int], energe_cost: int) -> None:
             self.bg = bg
             self.icon = icon
             self.icon_sft = (0, -46)
+            self.energe_cost = energe_cost
             self.energe_text_sht = (-97, -137)
+
+            self.focus = False
+            self.move_pos = position
             self.set_attr(pos=position)
             
         def set_attr(self, pos: tuple[int, int]):
             self.base_pos = pos
-     
-        def draw(self, screen: pg.surface, energe_cost: str):
+        
+        def interact(self, mouse_pos: tuple[int, int]):
+            return self.bg.get_rect(center=(self.base_pos[0], self.base_pos[1])).collidepoint(mouse_pos)
+
+        def draw(self, screen: pg.surface, input, energe_cost:str = None):
             cx, cy = self.base_pos
-            screen.blit(self.bg, self.bg.get_rect(center=(cx, cy)))
+            bg_rect = self.bg.get_rect(center=(cx, cy)) ###
+            screen.blit(self.bg, bg_rect)
             screen.blit(self.icon, self.icon.get_rect(center=(cx + self.icon_sft[0], cy + self.icon_sft[1])))
+            energe_cost = self.energe_cost if energe_cost is None else energe_cost
+
+            # (Drop of FPS !!)
             UI.Text(str(energe_cost), (cx + self.energe_text_sht[0], cy + self.energe_text_sht[1]), (22, 22), fg=(196, 196, 196)).draw(screen)
             UI.Text(str(energe_cost), (cx + self.energe_text_sht[0] - 1, cy + self.energe_text_sht[1] - 1), (21, 21), fg=(234, 234, 234)).draw(screen)
             
             # Card Text Content
             # UI.Text(...).draw(screen)
 
+            

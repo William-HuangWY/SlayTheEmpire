@@ -33,7 +33,6 @@ class GameWindow:
         # Cursor
         cursors = pg.image.load(self.paths['Cursors']).convert_alpha()
         cursor_sz = (cursors.get_size()[0] // 3, cursors.get_size()[1] // 1)
-        print(cursor_sz)
         self.cursors = []
         self.cursor_index = 0
         for col in range(3): self.cursors.append(cursors.subsurface((col * cursor_sz[0], 0, cursor_sz[0], cursor_sz[1])))
