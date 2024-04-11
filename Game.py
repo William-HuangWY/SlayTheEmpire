@@ -28,6 +28,7 @@ GamePaths = {
     'CloudEffect2': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud2.png'),
     'CloudEffect3': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud3.png'),
     'CardPiles': join(directory, gameDataFolder, sourceGraphFolder, 'CardPiles.png'),
+    'DiscardPiles': join(directory, gameDataFolder, sourceGraphFolder, 'DiscardPiles.png'),
     'Deck1': join(directory, gameDataFolder, sourceGraphFolder, 'Deck1.png'),
     'Deck1_Icons': join(directory, gameDataFolder, sourceGraphFolder, 'Deck1_Icons.png'),
     # 'Deck2': join(directory, gameDataFolder, sourceGraphFolder, 'Deck2.png'),

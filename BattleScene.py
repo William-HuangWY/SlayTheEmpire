@@ -135,8 +135,8 @@ class BattleScene:
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
         self.screen.blit(self.card_pile, (30, 880))
         
-        # temp_rect = pg.Rect(50, 820, 170, 230)
-        # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
+        temp_rect = pg.Rect(1710, 820, 170, 230)
+        pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
 
         # Draw Menu
         self.menu.draw(self.screen)
