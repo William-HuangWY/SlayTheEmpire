@@ -856,6 +856,7 @@ class Deck:
               temp_index += 1
 
     def build(self, screen: pg.surface, input, deltaTime):
+        on_drag = False
         mx, my = pg.mouse.get_pos()
         mouse_pos = (mx, my if my < 1060 else 1060)
         feedback = [card.interact(mouse_pos) for card in self.cards[self.card_index : self.card_index + self.card_hands]]
@@ -867,9 +868,10 @@ class Deck:
         
         for index in [i for i in range(self.card_index, self.card_index + self.card_hands) if i != feedback]:
               self.cards[index].draw(screen, interact=(False, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
-        if feedback is not None: self.cards[feedback].draw(screen, interact=(True, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
+        if feedback is not None:
+              on_drag = self.cards[feedback].draw(screen, interact=(True, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
 
-        return False
+        return on_drag
 
 
     class Card:
@@ -918,5 +920,7 @@ class Deck:
             
             # Card Text Content
             # UI.Text(...).draw(screen)
+            
+            return self.drag
 
             

@@ -43,6 +43,13 @@ class BattleScene:
         for i in range(4): self.card_pile.append(card_piles.subsurface((card_pile_sz[0] * i, 0, card_pile_sz[0], card_pile_sz[1])))
         self.card_pile = self.card_pile[self.character - 1]
         
+        # DisCard Pile
+        self.discard_pile = []
+        discard_piles = pg.image.load(self.paths['DiscardPiles']).convert_alpha()
+        discard_pile_sz = (discard_piles.get_size()[0] // 4, discard_piles.get_size()[1] // 1)
+        for i in range(4): self.discard_pile.append(discard_piles.subsurface((discard_pile_sz[0] * i, 0, discard_pile_sz[0], discard_pile_sz[1])))
+        self.discard_pile = self.discard_pile[self.character - 1]
+        
         # Ornamental Sprite ('src', (num: row, col), [init_pos: x, y])
         sprite_mapping = {
             0: ['', (0, 0), [0, 0]],
@@ -119,10 +126,7 @@ class BattleScene:
         
         # Build Deck
         on_drag = self.deck.build(self.screen, input, deltaTime)
-        if on_drag:
-            # cards white mask and card high light
-            print('on_drag')
-            pass
+        if on_drag: self.render_indicators()
 
         # Overlay
         self.overlay.fill((0, 0, 0, self.alpha))
@@ -135,9 +139,15 @@ class BattleScene:
         self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
         self.screen.blit(self.card_pile, (30, 880))
+        self.screen.blit(self.discard_pile, (1710, 910))
         
-        temp_rect = pg.Rect(1710, 820, 170, 230)
-        pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
+        # temp_rect = pg.Rect(1710, 820, 170, 230)
+        # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
 
         # Draw Menu
         self.menu.draw(self.screen)
+        
+    def render_indicators(self):
+        '''render auxiliary lines'''
+        # cards white mask and card high light
+        pg.draw.line(self.screen, (232, 232, 232, 128), (0, 600), (1920, 600), 20) # XXX: Use Surface
