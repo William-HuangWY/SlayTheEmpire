@@ -6,7 +6,7 @@ from os.path import join, exists
 from sqlite3 import connect
 from tkinter import messagebox
 
-fps = 40
+fps = 60
 version = '0.0.0'
 gameDataFolder = 'Assets'
 sourceGraphFolder = 'Graph'
@@ -27,6 +27,7 @@ GamePaths = {
     'CloudEffect1': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud1.png'),
     'CloudEffect2': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud2.png'),
     'CloudEffect3': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud3.png'),
+    'CardPiles': join(directory, gameDataFolder, sourceGraphFolder, 'CardPiles.png'),
     'Deck1': join(directory, gameDataFolder, sourceGraphFolder, 'Deck1.png'),
     'Deck1_Icons': join(directory, gameDataFolder, sourceGraphFolder, 'Deck1_Icons.png'),
     # 'Deck2': join(directory, gameDataFolder, sourceGraphFolder, 'Deck2.png'),

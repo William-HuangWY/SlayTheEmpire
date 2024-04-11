@@ -36,6 +36,13 @@ class BattleScene:
         self.deck = Deck(self.paths[f'Deck{self.character}'], self.paths[f'Deck{self.character}_Icons'], self.character,
                          cards=None)
         
+        # Card Pile
+        self.card_pile = []
+        card_piles = pg.image.load(self.paths['CardPiles']).convert_alpha()
+        card_pile_sz = (card_piles.get_size()[0] // 4, card_piles.get_size()[1] // 1)
+        for i in range(4): self.card_pile.append(card_piles.subsurface((card_pile_sz[0] * i, 0, card_pile_sz[0], card_pile_sz[1])))
+        self.card_pile = self.card_pile[self.character - 1]
+        
         # Ornamental Sprite ('src', (num: row, col), [init_pos: x, y])
         sprite_mapping = {
             0: ['', (0, 0), [0, 0]],
@@ -111,8 +118,8 @@ class BattleScene:
         self.render()
         
         # Build Deck
-        hold = self.deck.build(self.screen, input)
-        if hold:
+        on_drag = self.deck.build(self.screen, input)
+        if on_drag:
             # cards white mask and card high light
             pass
 
@@ -126,6 +133,10 @@ class BattleScene:
         '''render all units'''
         self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
+        self.screen.blit(self.card_pile, (30, 880))
         
+        # temp_rect = pg.Rect(50, 820, 170, 230)
+        # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
+
         # Draw Menu
         self.menu.draw(self.screen)

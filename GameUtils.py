@@ -835,13 +835,13 @@ class Deck:
         # Card Objs
         cards # (all cards' information)
         self.card_index = 0
-        self.card_hands = 6
+        self.card_hands = 9
         self.card_hands_max = 9
 
         temp_num = 12
         self.cards = [self.Card(self.cards_bgs[i % 3], self.card_icons[i % 2], position=(240, 960), energe_cost=1) for i in range(temp_num)]
         self.calulate_card_posx()
-      
+
     def calulate_card_posx(self, card_padx:int = 150):
          mid_vline = 960
          if self.card_hands % 2 == 0:
@@ -852,17 +852,22 @@ class Deck:
          
          temp_index = 0
          for card in self.cards[self.card_index : self.card_index + self.card_hands]:
-              card.set_attr(pos=(self.card_posx[temp_index], 960))
+              card.set_base(pos=(self.card_posx[temp_index], 960))
               temp_index += 1
 
     def build(self, screen: pg.surface, input):
-        mouse_pos = pg.mouse.get_pos()
+        mx, my = pg.mouse.get_pos()
+        mouse_pos = (mx, my if my < 1060 else 1060)
         feedback = [card.interact(mouse_pos) for card in self.cards[self.card_index : self.card_index + self.card_hands]]
-        # feedback only one
-
-        for card in self.cards[self.card_index : self.card_index + self.card_hands]:
-            card.draw(screen, input) #energe_cost:str = None
-        print(feedback)
+        dragging = [index for index, value in enumerate(feedback) if value[1]]
+        if len(dragging): feedback = dragging[0]
+        else: 
+              feedback = [index for index, value in enumerate(feedback) if value[0]]
+              feedback = feedback[-1] if len(feedback) else None
+        
+        for index in [i for i in range(self.card_index, self.card_index + self.card_hands) if i != feedback]:
+              self.cards[index].draw(screen, interact=(False, input[0]), mouse_pos=mouse_pos) #energe_cost:str = None
+        if feedback is not None: self.cards[feedback].draw(screen, interact=(True, input[0]), mouse_pos=mouse_pos)
 
         return False
 
@@ -875,20 +880,31 @@ class Deck:
             self.energe_cost = energe_cost
             self.energe_text_sht = (-97, -137)
 
-            self.focus = False
+            self.drag = False
             self.move_pos = position
-            self.set_attr(pos=position)
-            
-        def set_attr(self, pos: tuple[int, int]):
+            self.set_base(pos=position)
+        
+        def on_focus(self, mouse_type: int, mouse_pos:tuple[int, int]):
+            match mouse_type:
+                  case 1: self.drag = True
+                  case -1: self.drag = False
+            if self.drag: self.move_pos = mouse_pos
+            else: self.move_pos = (self.base_pos[0], self.base_pos[1] - 40)
+            # Linear sliding back to base
+      
+        def set_base(self, pos: tuple[int, int]):
             self.base_pos = pos
         
         def interact(self, mouse_pos: tuple[int, int]):
-            return self.bg.get_rect(center=(self.base_pos[0], self.base_pos[1])).collidepoint(mouse_pos)
+            return [self.bg.get_rect(center=(self.move_pos[0], self.move_pos[1])).collidepoint(mouse_pos), self.drag]
 
-        def draw(self, screen: pg.surface, input, energe_cost:str = None):
-            cx, cy = self.base_pos
-            bg_rect = self.bg.get_rect(center=(cx, cy)) ###
-            screen.blit(self.bg, bg_rect)
+        def draw(self, screen: pg.surface, interact: tuple[bool, int], mouse_pos:tuple[int, int], energe_cost:str = None):
+            # interact: (on_focus, mouse_state)
+            self.move_pos = self.base_pos
+            if interact[0] or self.drag: self.on_focus(interact[1], mouse_pos)
+            cx, cy = self.move_pos
+            
+            screen.blit(self.bg, self.bg.get_rect(center=(cx, cy)))
             screen.blit(self.icon, self.icon.get_rect(center=(cx + self.icon_sft[0], cy + self.icon_sft[1])))
             energe_cost = self.energe_cost if energe_cost is None else energe_cost
 
