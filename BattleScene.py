@@ -118,9 +118,10 @@ class BattleScene:
         self.render()
         
         # Build Deck
-        on_drag = self.deck.build(self.screen, input)
+        on_drag = self.deck.build(self.screen, input, deltaTime)
         if on_drag:
             # cards white mask and card high light
+            print('on_drag')
             pass
 
         # Overlay

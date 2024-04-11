@@ -835,7 +835,7 @@ class Deck:
         # Card Objs
         cards # (all cards' information)
         self.card_index = 0
-        self.card_hands = 9
+        self.card_hands = 6
         self.card_hands_max = 9
 
         temp_num = 12
@@ -855,7 +855,7 @@ class Deck:
               card.set_base(pos=(self.card_posx[temp_index], 960))
               temp_index += 1
 
-    def build(self, screen: pg.surface, input):
+    def build(self, screen: pg.surface, input, deltaTime):
         mx, my = pg.mouse.get_pos()
         mouse_pos = (mx, my if my < 1060 else 1060)
         feedback = [card.interact(mouse_pos) for card in self.cards[self.card_index : self.card_index + self.card_hands]]
@@ -866,8 +866,8 @@ class Deck:
               feedback = feedback[-1] if len(feedback) else None
         
         for index in [i for i in range(self.card_index, self.card_index + self.card_hands) if i != feedback]:
-              self.cards[index].draw(screen, interact=(False, input[0]), mouse_pos=mouse_pos) #energe_cost:str = None
-        if feedback is not None: self.cards[feedback].draw(screen, interact=(True, input[0]), mouse_pos=mouse_pos)
+              self.cards[index].draw(screen, interact=(False, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
+        if feedback is not None: self.cards[feedback].draw(screen, interact=(True, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
 
         return False
 
@@ -890,7 +890,6 @@ class Deck:
                   case -1: self.drag = False
             if self.drag: self.move_pos = mouse_pos
             else: self.move_pos = (self.base_pos[0], self.base_pos[1] - 40)
-            # Linear sliding back to base
       
         def set_base(self, pos: tuple[int, int]):
             self.base_pos = pos
@@ -898,9 +897,14 @@ class Deck:
         def interact(self, mouse_pos: tuple[int, int]):
             return [self.bg.get_rect(center=(self.move_pos[0], self.move_pos[1])).collidepoint(mouse_pos), self.drag]
 
-        def draw(self, screen: pg.surface, interact: tuple[bool, int], mouse_pos:tuple[int, int], energe_cost:str = None):
+        def draw(self, screen: pg.surface, interact: tuple[bool, int], mouse_pos:tuple[int, int], deltaTime: float, energe_cost:str = None):
             # interact: (on_focus, mouse_state)
-            self.move_pos = self.base_pos
+            if self.move_pos != self.base_pos: # Linear Slide Back
+                 dx = self.base_pos[0] - self.move_pos[0]
+                 dy = self.base_pos[1] - self.move_pos[1]
+                 dis = (dx ** 2 + dy ** 2) ** 0.5
+                 self.move_pos = (self.move_pos[0] + (dx * deltaTime * 1000 / dis), self.move_pos[1] + (dy * deltaTime * 1000/ dis)) if dis > 10 else self.base_pos
+
             if interact[0] or self.drag: self.on_focus(interact[1], mouse_pos)
             cx, cy = self.move_pos
             
