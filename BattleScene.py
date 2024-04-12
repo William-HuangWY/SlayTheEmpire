@@ -132,14 +132,14 @@ class BattleScene:
         self.overlay.fill((0, 0, 0, self.alpha))
         self.screen.blit(self.overlay, (0, 0))
         
-        return True    
+        return True
 
     def render(self):
         '''render all units'''
         self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
         self.screen.blit(self.card_pile, (30, 880))
-        self.screen.blit(self.discard_pile, (1710, 910))
+        self.screen.blit(self.discard_pile, (1710, 915))
         
         # temp_rect = pg.Rect(1710, 820, 170, 230)
         # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
@@ -150,4 +150,15 @@ class BattleScene:
     def render_indicators(self):
         '''render auxiliary lines'''
         # cards white mask and card high light
-        pg.draw.line(self.screen, (232, 232, 232, 128), (0, 600), (1920, 600), 20) # XXX: Use Surface
+        line_y, line_wide = 775, 4
+        sep_line = pg.Surface((1920, line_wide), pg.SRCALPHA)
+        sep_line.fill((232, 232, 232, 100))
+        
+        sep_mask = pg.Surface((1920, 1080 - line_y - line_wide), pg.SRCALPHA)
+        sep_mask.fill((232, 232, 232, 20))
+        
+        self.screen.blit(sep_line, (0, line_y))
+        self.screen.blit(sep_mask, (0, line_y + line_wide))
+        
+        
+        
