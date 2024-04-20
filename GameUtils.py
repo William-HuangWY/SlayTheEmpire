@@ -835,7 +835,7 @@ class Deck:
         # Card Objs
         cards # (all cards' information)
         self.card_index = 0
-        self.card_hands = 6
+        self.card_hands = 9
         self.card_hands_max = 9
 
         temp_num = 12

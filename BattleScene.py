@@ -36,6 +36,13 @@ class BattleScene:
         self.deck = Deck(self.paths[f'Deck{self.character}'], self.paths[f'Deck{self.character}_Icons'], self.character,
                          cards=None)
         
+        # Energy Stone 
+        self.energeStone = []
+        energe_stones = pg.image.load(self.paths['EnergeStones']).convert_alpha()
+        energe_stones_sz = (energe_stones.get_size()[0] // 4, energe_stones.get_size()[1] // 1)
+        for i in range(4): self.energeStone.append(energe_stones.subsurface((energe_stones_sz[0] * i, 0, energe_stones_sz[0], energe_stones_sz[1])))
+        self.energeStone = self.energeStone[self.character - 1]
+        
         # Card Pile
         self.card_pile = []
         card_piles = pg.image.load(self.paths['CardPiles']).convert_alpha()
@@ -72,7 +79,9 @@ class BattleScene:
                 block_surface = pg.transform.scale(block_surface, (sprite_sz[0] * scale, sprite_sz[1] * scale))
                 self.sprite[0].append(block_surface)
 
-
+        # Icons
+        self.exhaustCardIcon = pg.image.load(self.paths['ExhaustCardIcon']).convert_alpha()
+        
         # event registering
         self.register_events()
 
@@ -100,7 +109,7 @@ class BattleScene:
                         self.sprite[2][0] -= deltaTime * 250 # x position
                         self.sprite[2][1] += self.sprite_attr[1][1] * choices([1, -1], weights=[9, 1])[0] * deltaTime * 120 # y position
                         if abs(self.sprite[2][1] - 320) >= 60: self.sprite_attr[1][1] *= -1
-                        self.sprite[1] = 5.0 if self.sprite[1] >= 9.0 else self.sprite[1] + deltaTime * 15
+                        self.sprite[1] = 5.0 if self.sprite[1] + deltaTime * 15 >= 9.0 else self.sprite[1] + deltaTime * 15
                         self.sprite_attr[1][2] = 255
                     elif self.sprite_attr[1][0] >= 30.0:
                         self.sprite_attr[1][0] = 0.0
@@ -138,19 +147,21 @@ class BattleScene:
         '''render all units'''
         self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
-        self.screen.blit(self.card_pile, (30, 880))
+        self.screen.blit(self.energeStone, (30, 795))
+        self.screen.blit(self.card_pile, (30, 885))
         self.screen.blit(self.discard_pile, (1710, 915))
+        self.screen.blit(self.exhaustCardIcon, (1820, 800)) # Add: Gray(OuterCircle) + Light Blue(Number)
         
-        # temp_rect = pg.Rect(1710, 820, 170, 230)
-        # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
-
+        temp_rect = pg.Rect(300, 360, 240, 360)
+        pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
+        
         # Draw Menu
         self.menu.draw(self.screen)
         
-    def render_indicators(self):
+    def render_indicators(self, sep_y:int = 775, sep_wide:int = 4):
         '''render auxiliary lines'''
         # cards white mask and card high light
-        line_y, line_wide = 775, 4
+        line_y, line_wide = sep_y, sep_wide
         sep_line = pg.Surface((1920, line_wide), pg.SRCALPHA)
         sep_line.fill((232, 232, 232, 100))
         
