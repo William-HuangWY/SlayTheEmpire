@@ -24,6 +24,7 @@ GamePaths = {
     'MapWatermarks': join(directory, gameDataFolder, sourceGraphFolder, 'MapWatermarks.png'),
     'MenuBarBG': join(directory, gameDataFolder, sourceGraphFolder, 'MenuBarBG.png'),
     'TransitionBG1': join(directory, gameDataFolder, sourceGraphFolder, 'TransitionBG1.png'),
+    'Character1': join(directory, gameDataFolder, sourceGraphFolder, 'Character1.png'),
     'CloudEffect1': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud1.png'),
     'CloudEffect2': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud2.png'),
     'CloudEffect3': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud3.png'),

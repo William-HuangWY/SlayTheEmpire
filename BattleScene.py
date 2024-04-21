@@ -31,8 +31,14 @@ class BattleScene:
         }
         self.bg = pg.image.load(self.paths[bg_mapping[self.now_level]]).convert()
         
+        # Character
+        self.character = 1 ###
+        self.character_pos = (340, 385)
+        self.character_rect = pg.image.load(self.paths[f'Character{self.character}']).convert_alpha()
+        self.character_sz = self.character_rect.get_size()
+        self.character_shadow = pg.Surface((self.character_sz[1] // 2, self.character_sz[0] // 6), pg.SRCALPHA)
+        self.character_shadow_pos = (self.character_pos[0] + 15, self.character_pos[1] + self.character_sz[1] - 30)
         # Deck
-        self.character = 1
         self.deck = Deck(self.paths[f'Deck{self.character}'], self.paths[f'Deck{self.character}_Icons'], self.character,
                          cards=None)
         
@@ -152,8 +158,14 @@ class BattleScene:
         self.screen.blit(self.discard_pile, (1710, 915))
         self.screen.blit(self.exhaustCardIcon, (1820, 800)) # Add: Gray(OuterCircle) + Light Blue(Number)
         
-        temp_rect = pg.Rect(300, 360, 240, 360)
-        pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
+        # Character
+        pg.draw.ellipse(self.character_shadow, (0, 0, 0, 128), self.character_shadow.get_rect())
+        self.screen.blit(self.character_shadow, self.character_shadow_pos)
+        
+        self.screen.blit(self.character_rect, self.character_pos)
+        
+        # temp_rect = pg.Rect(300, 360, 240, 360)
+        # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
         
         # Draw Menu
         self.menu.draw(self.screen)
