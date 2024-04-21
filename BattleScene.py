@@ -33,11 +33,27 @@ class BattleScene:
         
         # Character
         self.character = 1 ###
-        self.character_pos = (340, 385)
-        self.character_rect = pg.image.load(self.paths[f'Character{self.character}']).convert_alpha()
-        self.character_sz = self.character_rect.get_size()
-        self.character_shadow = pg.Surface((self.character_sz[1] // 2, self.character_sz[0] // 6), pg.SRCALPHA)
-        self.character_shadow_pos = (self.character_pos[0] + 15, self.character_pos[1] + self.character_sz[1] - 30)
+        self.character_pos = (460, 562)
+        self.character_sprite = []
+        self.character_sprite_index = 0
+        self.character_sprite_dim = {
+            1: [1, 3],
+            2: [0, 0],
+            3: [0, 0],
+            4: [0, 0],
+        }
+        character_sprite = pg.image.load(self.paths[f'Character{self.character}']).convert_alpha()
+        character_sprite_sz = (character_sprite.get_size()[0] // self.character_sprite_dim[self.character][1], character_sprite.get_size()[1] // self.character_sprite_dim[self.character][0])
+        for row in range(self.character_sprite_dim[self.character][0]):
+            for col in range(self.character_sprite_dim[self.character][1]):
+                top_left_x = col * character_sprite_sz[0]
+                top_left_y = row * character_sprite_sz[1]
+                block_surface = character_sprite.subsurface((top_left_x, top_left_y, character_sprite_sz[0], character_sprite_sz[1]))
+                self.character_sprite.append(block_surface)
+        
+        self.character_shadow = pg.Surface((180, 40), pg.SRCALPHA)
+        self.character_shadow_pos = (355, 715)
+        
         # Deck
         self.deck = Deck(self.paths[f'Deck{self.character}'], self.paths[f'Deck{self.character}_Icons'], self.character,
                          cards=None)
@@ -136,6 +152,9 @@ class BattleScene:
          
         self.menu.attr['deltaTime'] = deltaTime
         
+        # Sprite index
+        self.character_sprite_index = self.character_sprite_index + 2.5 * deltaTime if self.character_sprite_index + 2.5 * deltaTime <\
+            self.character_sprite_dim[self.character][0] * self.character_sprite_dim[self.character][1] else 0
         self.play_effect(input, deltaTime)
         self.render()
         
@@ -153,6 +172,8 @@ class BattleScene:
         '''render all units'''
         self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
+        
+        # Buttons
         self.screen.blit(self.energeStone, (30, 795))
         self.screen.blit(self.card_pile, (30, 885))
         self.screen.blit(self.discard_pile, (1710, 915))
@@ -161,8 +182,8 @@ class BattleScene:
         # Character
         pg.draw.ellipse(self.character_shadow, (0, 0, 0, 128), self.character_shadow.get_rect())
         self.screen.blit(self.character_shadow, self.character_shadow_pos)
-        
-        self.screen.blit(self.character_rect, self.character_pos)
+        self.screen.blit(self.character_sprite[int(self.character_sprite_index)],
+                         self.character_sprite[int(self.character_sprite_index)].get_rect(center=self.character_pos))
         
         # temp_rect = pg.Rect(300, 360, 240, 360)
         # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
