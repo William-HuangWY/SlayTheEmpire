@@ -33,11 +33,14 @@ class BattleScene:
         
         # Character
         self.character = 1 ###
-        self.character_pos = (460, 562)
+        self.character_pos = (450, 562) 
+        self.character_target_pos = self.character_pos
         self.character_sprite = []
         self.character_sprite_index = 0
+        self.character_flipx = False
+        self.character_on_attack = False
         self.character_sprite_dim = {
-            1: [1, 3],
+            1: [2, 3],
             2: [0, 0],
             3: [0, 0],
             4: [0, 0],
@@ -108,7 +111,12 @@ class BattleScene:
         self.register_events()
 
     def register_events(self):
-        pass
+        self.eventSys.register_event_handler('player_attack', self.player_attack)
+    
+    def player_attack(self, kwargs: dict):
+        self.character_target_pos = kwargs['dest']
+        self.character_on_attack = True
+        self.character_flipx = False if kwargs['dest'][0] > self.character_pos[0] else True
     
     def play_effect(self, input, deltaTime):
         
@@ -146,15 +154,37 @@ class BattleScene:
     
     def build(self, input, deltaTime):
         '''Build all''' 
+        # Handle Input
+        # if input[0] == 1: self.eventSys.trigger_event('player_attack', dest=input[1])
+        
         # Transparency
         self.alpha -= deltaTime * 300
         self.alpha = self.alpha if self.alpha >= 0 else 0
          
         self.menu.attr['deltaTime'] = deltaTime
         
-        # Sprite index
-        self.character_sprite_index = self.character_sprite_index + 2.5 * deltaTime if self.character_sprite_index + 2.5 * deltaTime <\
-            self.character_sprite_dim[self.character][0] * self.character_sprite_dim[self.character][1] else 0
+        # Character Sprite index
+        dist_x, dist_y = self.character_target_pos[0] - self.character_pos[0], self.character_target_pos[1] - self.character_pos[1]
+        dist = (dist_x ** 2 + dist_y ** 2) ** 0.5
+        if self.character_on_attack:
+            if  dist > 20: # On moving
+                self.character_sprite_index = 2
+                self.character_pos[0] + (dist_x * deltaTime * 500 / dist)
+                self.character_pos = (self.character_pos[0] + (dist_x * deltaTime * 1400 / dist), self.character_pos[1] + (dist_y * deltaTime * 1400 / dist))
+            elif self.character_sprite_index + 14 * deltaTime < self.character_sprite_dim[self.character][0] * self.character_sprite_dim[self.character][1]:
+                self.character_sprite_index += 14 * deltaTime # Slash anim
+            else: # Hold back
+                self.character_on_attack = False
+                self.character_sprite_index = 0
+                self.character_target_pos = (450, 562)
+        else: # Default
+            if (dist_x ** 2 + dist_y ** 2) ** 0.5 > 10: # Move back
+                self.character_pos = (self.character_pos[0] + (dist_x * deltaTime * 1200 / dist), self.character_pos[1] + (dist_y * deltaTime * 1200 / dist))
+            else: # Idle
+                self.character_flipx = False
+                self.character_pos = self.character_target_pos
+            self.character_sprite_index = self.character_sprite_index + 2.5 * deltaTime if self.character_sprite_index + 2.5 * deltaTime < 3 else 0
+
         self.play_effect(input, deltaTime)
         self.render()
         
@@ -181,13 +211,14 @@ class BattleScene:
         
         # Character
         pg.draw.ellipse(self.character_shadow, (0, 0, 0, 128), self.character_shadow.get_rect())
-        self.screen.blit(self.character_shadow, self.character_shadow_pos)
-        self.screen.blit(self.character_sprite[int(self.character_sprite_index)],
-                         self.character_sprite[int(self.character_sprite_index)].get_rect(center=self.character_pos))
+        character_surf = self.character_sprite[int(self.character_sprite_index)] if not self.character_flipx\
+            else pg.transform.flip(self.character_sprite[int(self.character_sprite_index)], True, False)
+        if self.character_pos == self.character_target_pos: self.screen.blit(self.character_shadow, self.character_shadow_pos)
+        self.screen.blit(character_surf, character_surf.get_rect(center=self.character_pos))
         
         # temp_rect = pg.Rect(300, 360, 240, 360)
         # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
-        
+
         # Draw Menu
         self.menu.draw(self.screen)
         
