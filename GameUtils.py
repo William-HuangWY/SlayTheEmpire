@@ -923,4 +923,35 @@ class Deck:
             
             return self.drag
 
+class ParticleSystem:
+    def __init__(self) -> None:
+        self.particles = []
+    
+    def create(self, kwargs: dict):
+        self.particles.append(self.Particle(**kwargs))
+    
+    def handle_particle(self, screen, deltaTime):
+        self.particles = [particle for particle in self.particles if particle.draw(screen, deltaTime)]
+    
+    class Particle:
+        def __init__(self, **kwargs) -> None:
+            self.surfs = []
+            self.time_elapse = 0.0
+            self.lifetime = kwargs['lifeTime']
+
+            match kwargs['type']:
+                 case 'slash':
+                      self.build_slash_effect(p1=kwargs['start_pos'], p2=kwargs['end_pos'], width=kwargs['width'])
+                 case '':
+                      pass
+        
+        def build_slash_effect(self, p1: tuple[int, int], p2: tuple[int, int], width: int):
+            dx1, dy1 = p1
+            dx2, dy2 = p2
+            wx, wy = dx2 - dx1, dy2 - dy1
             
+
+        
+        def draw(self, screen: pg.surface, deltaTime: float):
+
+            return True

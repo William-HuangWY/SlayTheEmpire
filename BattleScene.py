@@ -1,5 +1,5 @@
 from GameUtils import pg, pd
-from GameUtils import Deck
+from GameUtils import Deck, ParticleSystem
 from GameUtils import randint, choices
 
 class BattleScene:
@@ -7,6 +7,7 @@ class BattleScene:
         '''Characters, Enemy, Card init'''
         self.screen = screen
         self.eventSys = eventSystem
+        self.particleSys = ParticleSystem()
         self.paths = paths
         self.menu = menu
         self.wd_lim, self.ht_lim = screen.get_size()
@@ -191,6 +192,9 @@ class BattleScene:
         # Build Deck
         on_drag = self.deck.build(self.screen, input, deltaTime)
         if on_drag: self.render_indicators()
+
+        # Handle Particle
+        self.particleSys.handle_particle(self.screen, deltaTime)
 
         # Overlay
         self.overlay.fill((0, 0, 0, self.alpha))
