@@ -935,23 +935,39 @@ class ParticleSystem:
     
     class Particle:
         def __init__(self, **kwargs) -> None:
-            self.surfs = []
+            self.func = None
+            self.tp = kwargs['type']
+            self.pos = kwargs['position']
+            self.pos_shft_rate = kwargs.get('position_shift_rate', (0, 0))
+            self.color = kwargs.get('color', (255, 255, 255, 255))
+            self.alpha_shft_rate = kwargs.get('alpha_shift_rate', 0)
+            self.lifetime = kwargs.get('lifeTime', -1)
             self.time_elapse = 0.0
-            self.lifetime = kwargs['lifeTime']
 
-            match kwargs['type']:
-                 case 'slash':
-                      self.build_slash_effect(p1=kwargs['start_pos'], p2=kwargs['end_pos'], width=kwargs['width'])
+            match self.tp:
+                 case 'circle':
+                      self.radius = kwargs['radius']
+                      self.radius_shft_rate = -0.1 if self.lifetime == -1 else (self.radius -  0.1) / self.lifetime
+                      self.radius_shft_rate = kwargs.get('radius_shift_rate', self.radius_shft_rate)
+                      self.func = self.build_circle
                  case '':
                       pass
         
-        def build_slash_effect(self, p1: tuple[int, int], p2: tuple[int, int], width: int):
-            dx1, dy1 = p1
-            dx2, dy2 = p2
-            wx, wy = dx2 - dx1, dy2 - dy1
+        def build_circle(self, screen: pg.surface, deltaTime: float, min_radius:float = 0.2):
+            surf = pg.Surface((self.radius * 2, self.radius * 2), pg.SRCALPHA)
+            surf.fill((0, 0, 0, 0))
+            pg.draw.circle(surf, self.color, (self.radius, self.radius), self.radius)
+            screen.blit(surf, self.pos)
             
-
+            # shft
+            self.pos = (self.pos[0] + self.pos_shft_rate[0] * deltaTime, self.pos[1] + self.pos_shft_rate[1] * deltaTime)
+            if self.alpha_shft_rate > 0: alpha = self.color[3] + self.alpha_shft_rate * deltaTime if self.color[3] + self.alpha_shft_rate * deltaTime <= 255 else 255
+            else: alpha = self.color[3] + self.alpha_shft_rate * deltaTime if self.color[3] + self.alpha_shft_rate * deltaTime >= 0 else 0
+            self.color = (self.color[0], self.color[1], self.color[2], alpha)
+            self.radius += self.radius_shft_rate * deltaTime
+            return self.radius >= min_radius and alpha > 0
         
-        def draw(self, screen: pg.surface, deltaTime: float):
-
-            return True
+        def draw(self, screen, deltaTime):
+            if self.time_elapse >= self.lifetime and self.lifetime != -1: return False
+            self.time_elapse += deltaTime
+            return self.func(screen, deltaTime)
