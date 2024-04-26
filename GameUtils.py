@@ -950,8 +950,11 @@ class ParticleSystem:
                       self.radius_shft_rate = -0.1 if self.lifetime == -1 else (self.radius -  0.1) / self.lifetime
                       self.radius_shft_rate = kwargs.get('radius_shift_rate', self.radius_shft_rate)
                       self.func = self.build_circle
-                 case '':
-                      pass
+                 case 'square':
+                      self.width = kwargs['width']
+                      self.width_shft_rate = -0.1 if self.lifetime == -1 else (self.width -  0.1) / self.lifetime
+                      self.width_shft_rate = kwargs.get('width_shift_rate', self.width_shft_rate)
+                      self.func = self.build_square
         
         def build_circle(self, screen: pg.surface, deltaTime: float, min_radius:float = 0.2):
             surf = pg.Surface((self.radius * 2, self.radius * 2), pg.SRCALPHA)
@@ -959,14 +962,27 @@ class ParticleSystem:
             pg.draw.circle(surf, self.color, (self.radius, self.radius), self.radius)
             screen.blit(surf, self.pos)
             
-            # shft
+            # shift
             self.pos = (self.pos[0] + self.pos_shft_rate[0] * deltaTime, self.pos[1] + self.pos_shft_rate[1] * deltaTime)
             if self.alpha_shft_rate > 0: alpha = self.color[3] + self.alpha_shft_rate * deltaTime if self.color[3] + self.alpha_shft_rate * deltaTime <= 255 else 255
             else: alpha = self.color[3] + self.alpha_shft_rate * deltaTime if self.color[3] + self.alpha_shft_rate * deltaTime >= 0 else 0
             self.color = (self.color[0], self.color[1], self.color[2], alpha)
-            self.radius += self.radius_shft_rate * deltaTime
+            self.radius = self.radius + self.radius_shft_rate * deltaTime if self.radius + self.radius_shft_rate * deltaTime >= min_radius else min_radius
             return self.radius >= min_radius and alpha > 0
         
+        def build_square(self, screen: pg.surface, deltaTime: float, min_width: float = 0.2):
+            surf = pg.Surface((self.width, self.width), pg.SRCALPHA)
+            surf.fill(self.color)
+            screen.blit(surf, self.pos)
+            
+            # shift
+            self.pos = (self.pos[0] + self.pos_shft_rate[0] * deltaTime, self.pos[1] + self.pos_shft_rate[1] * deltaTime)
+            if self.alpha_shft_rate > 0: alpha = self.color[3] + self.alpha_shft_rate * deltaTime if self.color[3] + self.alpha_shft_rate * deltaTime <= 255 else 255
+            else: alpha = self.color[3] + self.alpha_shft_rate * deltaTime if self.color[3] + self.alpha_shft_rate * deltaTime >= 0 else 0
+            self.color = (self.color[0], self.color[1], self.color[2], alpha)
+            self.width = self.width + self.width_shft_rate * deltaTime if self.width + self.width_shft_rate * deltaTime >= min_width else min_width
+            return self.width >= min_width and alpha > 0
+              
         def draw(self, screen, deltaTime):
             if self.time_elapse >= self.lifetime and self.lifetime != -1: return False
             self.time_elapse += deltaTime

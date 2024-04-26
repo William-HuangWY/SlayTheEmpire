@@ -158,17 +158,32 @@ class BattleScene:
         # Handle Input
         # if input[0] == 1: self.eventSys.trigger_event('player_attack', dest=input[1])
         if input[0] == 1:
+            '''
             for _ in range(randint(15, 25)):
                 self.particleSys.create({
                     'type': 'circle',
                     'position': (input[1][0], input[1][1]),
-                    'position_shift_rate': (randint(-30, 30), randint(-30, -10)),
-                    'radius': randint(3, 6),
-                    'radius_shift_rate': -10,
+                    'position_shift_rate': (randint(-50, 50), randint(-30, -10)),
+                    'lifeTime': 6,
                     'color': (255, 255, 255, 255),
                     'alpha_shift_rate': randint(-100, -20),
-                    'lifeTime': 6,
+                    'radius': randint(4, 8),
+                    'radius_shift_rate': -10,
                     })
+            #'''
+            #'''
+            for _ in range(randint(15, 25)):
+                self.particleSys.create({
+                    'type': 'square',
+                    'position': (input[1][0], input[1][1]),
+                    'position_shift_rate': (randint(-50, 50), randint(-30, -10)),
+                    'lifeTime': 6,
+                    'color': (255, 255, 255, 255),
+                    'alpha_shift_rate': randint(-100, -20),
+                    'width': randint(6, 12),
+                    'width_shift_rate': -10,
+                    })
+            #...
         
         # Transparency
         self.alpha -= deltaTime * 300
