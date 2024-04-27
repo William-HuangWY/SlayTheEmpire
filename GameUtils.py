@@ -1,6 +1,7 @@
 import pygame as pg
 import pandas as pd
 from typing import Callable
+from math import radians, sin, cos
 from random import randint, choices, uniform
 
 def draw_dashed_line(screen: pg.surface, p1: tuple[float, float], p2: tuple[float, float],
@@ -857,7 +858,7 @@ class Deck:
 
     def build(self, screen: pg.surface, input, deltaTime):
         on_drag = False
-        mx, my = pg.mouse.get_pos()
+        mx, my = pg.mouse.get_pos() 
         mouse_pos = (mx, my if my < 1060 else 1060)
         feedback = [card.interact(mouse_pos) for card in self.cards[self.card_index : self.card_index + self.card_hands]]
         dragging = [index for index, value in enumerate(feedback) if value[1]]

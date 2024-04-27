@@ -1,5 +1,6 @@
 from GameUtils import pg, pd
 from GameUtils import Deck, ParticleSystem
+from GameUtils import radians, sin, cos
 from GameUtils import randint, choices
 
 class BattleScene:
@@ -39,7 +40,10 @@ class BattleScene:
         self.character_sprite = []
         self.character_sprite_index = 0
         self.character_flipx = False
-        self.character_on_attack = False
+        self.character_on_single_action = False
+        self.character_on_party_action = False
+        self.character_on_ultimate_action = False
+        self.character_partical_args = []
         self.character_sprite_dim = {
             1: [2, 3],
             2: [0, 0],
@@ -96,13 +100,13 @@ class BattleScene:
         self.sprite_attr = dict()
         
         scale = 1
-        sprite_sz = (Sprite.get_size()[0] // sprite_mapping[self.now_level][1][1], Sprite.get_size()[1] // sprite_mapping[self.now_level][1][0])
+        self.sprite_sz = (Sprite.get_size()[0] // sprite_mapping[self.now_level][1][1], Sprite.get_size()[1] // sprite_mapping[self.now_level][1][0])
         for row in range(sprite_mapping[self.now_level][1][0]):
             for col in range(sprite_mapping[self.now_level][1][1]):
-                top_left_x = col * sprite_sz[0]
-                top_left_y = row * sprite_sz[1]
-                block_surface = Sprite.subsurface((top_left_x, top_left_y, sprite_sz[0], sprite_sz[1]))
-                block_surface = pg.transform.scale(block_surface, (sprite_sz[0] * scale, sprite_sz[1] * scale))
+                top_left_x = col * self.sprite_sz[0]
+                top_left_y = row * self.sprite_sz[1]
+                block_surface = Sprite.subsurface((top_left_x, top_left_y, self.sprite_sz[0], self.sprite_sz[1]))
+                block_surface = pg.transform.scale(block_surface, (self.sprite_sz[0] * scale, self.sprite_sz[1] * scale))
                 self.sprite[0].append(block_surface)
 
         # Icons
@@ -112,12 +116,20 @@ class BattleScene:
         self.register_events()
 
     def register_events(self):
-        self.eventSys.register_event_handler('player_attack', self.player_attack)
+        self.eventSys.register_event_handler('character_action', self.character_action)
     
-    def player_attack(self, kwargs: dict):
-        self.character_target_pos = kwargs['dest']
-        self.character_on_attack = True
-        self.character_flipx = False if kwargs['dest'][0] > self.character_pos[0] else True
+    def character_action(self, kwargs: dict):
+        self.character_partical_args = []
+        match kwargs['type']:
+            case 'single':
+                self.character_on_single_action = True
+            case 'party':
+                self.character_on_party_action = True
+            case 'ultimate':
+                self.character_on_ultimate_action = True
+                self.character_target_pos = kwargs['dest']
+                self.character_flipx = False if kwargs['dest'][0] > self.character_pos[0] else True
+                self.character_partical_args = [-50, 85, 10, 280] # start_angle, end_angle, width, radius
     
     def play_effect(self, input, deltaTime):
         
@@ -142,6 +154,17 @@ class BattleScene:
                         if abs(self.sprite[2][1] - 320) >= 60: self.sprite_attr[1][1] *= -1
                         self.sprite[1] = 5.0 if self.sprite[1] + deltaTime * 15 >= 9.0 else self.sprite[1] + deltaTime * 15
                         self.sprite_attr[1][2] = 255
+                        for _ in range(randint(1, 4)):
+                            self.particleSys.create({
+                                'type': 'square',
+                                'position': (self.sprite[2][0] + self.sprite_sz[0] // 2, self.sprite[2][1] + self.sprite_sz[1] // 2),
+                                'position_shift_rate': (randint(30, 100), randint(-50, 50)),
+                                'lifeTime': 2,
+                                'color': (0, 0, 0, 255),
+                                'alpha_shift_rate': randint(-100, -40),
+                                'width': randint(4, 8),
+                                'width_shift_rate': -30,
+                                })
                     elif self.sprite_attr[1][0] >= 30.0:
                         self.sprite_attr[1][0] = 0.0
                         self.sprite[2] = [800, 320]
@@ -155,8 +178,10 @@ class BattleScene:
     
     def build(self, input, deltaTime):
         '''Build all''' 
+        self.menu.attr['deltaTime'] = deltaTime
+        
         # Handle Input
-        # if input[0] == 1: self.eventSys.trigger_event('player_attack', dest=input[1])
+        # if input[0] == 1: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
         if input[0] == 1:
             '''
             for _ in range(randint(15, 25)):
@@ -187,22 +212,50 @@ class BattleScene:
         
         # Transparency
         self.alpha -= deltaTime * 300
-        self.alpha = self.alpha if self.alpha >= 0 else 0
-         
-        self.menu.attr['deltaTime'] = deltaTime
+        self.alpha = self.alpha if self.alpha >= 0 else 0 
+        
+        # Scene Effect
+        self.play_effect(input, deltaTime)
         
         # Character Sprite index
         dist_x, dist_y = self.character_target_pos[0] - self.character_pos[0], self.character_target_pos[1] - self.character_pos[1]
         dist = (dist_x ** 2 + dist_y ** 2) ** 0.5
-        if self.character_on_attack:
+        
+        if self.character_on_single_action:
+            input = (-1, input[1])
+            pass
+        elif self.character_on_party_action:
+            input = (-1, input[1])
+            pass
+        elif self.character_on_ultimate_action:
+            input = (-1, input[1])
             if  dist > 20: # On moving
                 self.character_sprite_index = 2
                 self.character_pos[0] + (dist_x * deltaTime * 500 / dist)
                 self.character_pos = (self.character_pos[0] + (dist_x * deltaTime * 1400 / dist), self.character_pos[1] + (dist_y * deltaTime * 1400 / dist))
-            elif self.character_sprite_index + 14 * deltaTime < self.character_sprite_dim[self.character][0] * self.character_sprite_dim[self.character][1]:
-                self.character_sprite_index += 14 * deltaTime # Slash anim
+            elif self.character_partical_args[0] <= self.character_partical_args[1]:
+                self.character_sprite_index += (14 * deltaTime) if self.character_sprite_index + 14 * deltaTime <\
+                    self.character_sprite_dim[self.character][0] * self.character_sprite_dim[self.character][1] else 0 # Play animate
+                for _ in range(6):
+                    angle = self.character_partical_args[0] if not self.character_flipx else -(180 + self.character_partical_args[0])
+                    for _ in range(randint(10, 20)):
+                        for shft_x in range(-int(self.character_partical_args[2] // 2),  int(self.character_partical_args[2] // 2) + 1):
+                            self.particleSys.create({
+                                'type': 'square',
+                                'position': (self.character_target_pos[0] + self.character_partical_args[3] * cos(radians(angle)) + shft_x * 6
+                                             , self.character_target_pos[1] + self.character_partical_args[3] * sin(radians(angle))),
+                                'position_shift_rate': (randint(-20, 20), randint(-15, -5)),
+                                'lifeTime': 1,
+                                'color': (196, 196, 196, 255),
+                                'alpha_shift_rate': randint(-100, -20),
+                                'width': randint(8, 16),
+                                'width_shift_rate': -30,
+                                })
+                    self.character_partical_args[0] += 100 * deltaTime
+                    self.character_partical_args[2] = self.character_partical_args[2] - 8 * deltaTime if self.character_partical_args[2] - 8 * deltaTime >= 1 else 1
+                    self.character_partical_args[3] = self.character_partical_args[3] - 50 * deltaTime if self.character_partical_args[3] - 50 * deltaTime >= 1 else 1
             else: # Hold back
-                self.character_on_attack = False
+                self.character_on_ultimate_action = False
                 self.character_sprite_index = 0
                 self.character_target_pos = (450, 562)
         else: # Default
@@ -213,7 +266,7 @@ class BattleScene:
                 self.character_pos = self.character_target_pos
             self.character_sprite_index = self.character_sprite_index + 2.5 * deltaTime if self.character_sprite_index + 2.5 * deltaTime < 3 else 0
 
-        self.play_effect(input, deltaTime)
+        # Render Scene Units
         self.render()
         
         # Build Deck
@@ -222,7 +275,7 @@ class BattleScene:
 
         # Handle Particle
         self.particleSys.handle_particle(self.screen, deltaTime)
-
+            
         # Overlay
         self.overlay.fill((0, 0, 0, self.alpha))
         self.screen.blit(self.overlay, (0, 0))
