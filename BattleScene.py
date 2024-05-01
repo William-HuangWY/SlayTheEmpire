@@ -51,16 +51,17 @@ class BattleScene:
             4: [0, 0],
         }
         character_sprite = pg.image.load(self.paths[f'Character{self.character}']).convert_alpha()
-        character_sprite_sz = (character_sprite.get_size()[0] // self.character_sprite_dim[self.character][1], character_sprite.get_size()[1] // self.character_sprite_dim[self.character][0])
+        self.character_sprite_sz = (character_sprite.get_size()[0] // self.character_sprite_dim[self.character][1], character_sprite.get_size()[1] // self.character_sprite_dim[self.character][0])
         for row in range(self.character_sprite_dim[self.character][0]):
             for col in range(self.character_sprite_dim[self.character][1]):
-                top_left_x = col * character_sprite_sz[0]
-                top_left_y = row * character_sprite_sz[1]
-                block_surface = character_sprite.subsurface((top_left_x, top_left_y, character_sprite_sz[0], character_sprite_sz[1]))
+                top_left_x = col * self.character_sprite_sz[0]
+                top_left_y = row * self.character_sprite_sz[1]
+                block_surface = character_sprite.subsurface((top_left_x, top_left_y, self.character_sprite_sz[0], self.character_sprite_sz[1]))
                 self.character_sprite.append(block_surface)
         
         self.character_shadow = pg.Surface((180, 40), pg.SRCALPHA)
-        self.character_shadow_pos = (355, 715)
+        self.character_shadow_pos = (self.character_pos[0] -95, 715)
+        self.character_shadow_on_follow = False
         
         # Deck
         self.deck = Deck(self.paths[f'Deck{self.character}'], self.paths[f'Deck{self.character}_Icons'], self.character,
@@ -123,13 +124,17 @@ class BattleScene:
         match kwargs['type']:
             case 'single':
                 self.character_on_single_action = True
+                self.character_target_pos = (self.character_target_pos[0] + kwargs['motion_dis'], self.character_target_pos[1])
+                self.character_shadow_on_follow = True
+                self.character_flipx = False if kwargs['motion_dis'] > 0 else True
             case 'party':
                 self.character_on_party_action = True
             case 'ultimate':
                 self.character_on_ultimate_action = True
                 self.character_target_pos = kwargs['dest']
+                self.character_shadow_on_follow = False
                 self.character_flipx = False if kwargs['dest'][0] > self.character_pos[0] else True
-                self.character_partical_args = [-50, 85, 10, 280] # start_angle, end_angle, width, radius
+                self.character_partical_args = [-40, 85, [1, 1], 260] # start_angle, end_angle, (width, sign), radius
     
     def play_effect(self, input, deltaTime):
         
@@ -179,9 +184,12 @@ class BattleScene:
     def build(self, input, deltaTime):
         '''Build all''' 
         self.menu.attr['deltaTime'] = deltaTime
-        
+        self.character_target_pos
         # Handle Input
         # if input[0] == 1: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
+        if input[0] == 1:
+            if input[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
+            else: self.eventSys.trigger_event('character_action', type='single', motion_dis=100)
         if input[0] == 1:
             '''
             for _ in range(randint(15, 25)):
@@ -222,39 +230,56 @@ class BattleScene:
         dist = (dist_x ** 2 + dist_y ** 2) ** 0.5
         
         if self.character_on_single_action:
-            input = (-1, input[1])
-            pass
+            input = (-1, input[1]) # release cursor focus
+            if dist < 10 or abs(self.character_pos[0]) > abs(self.character_target_pos[0]):
+                self.character_on_single_action = False
+                self.character_target_pos = (450, 562)
+            else:
+                self.character_sprite_index = 0
+                # self.character_shadow_pos = (self.character_pos[0] -95, self.character_shadow_pos[1])
+                self.character_pos = (self.character_pos[0] + 1000 * deltaTime, self.character_pos[1])
+            
         elif self.character_on_party_action:
-            input = (-1, input[1])
+            input = (-1, input[1]) # release cursor focus
             pass
         elif self.character_on_ultimate_action:
-            input = (-1, input[1])
+            input = (-1, input[1]) # release cursor focus
             if  dist > 20: # On moving
                 self.character_sprite_index = 2
                 self.character_pos[0] + (dist_x * deltaTime * 500 / dist)
                 self.character_pos = (self.character_pos[0] + (dist_x * deltaTime * 1400 / dist), self.character_pos[1] + (dist_y * deltaTime * 1400 / dist))
-            elif self.character_partical_args[0] <= self.character_partical_args[1]:
+                for _ in range(randint(5, 10)):
+                    for x_shft in [-30, 30]:
+                        self.particleSys.create({
+                            'type': 'square', 'position': (self.character_pos[0] + x_shft, self.character_pos[1] + self.character_sprite_sz[1] // 2 - 5),
+                            'position_shift_rate': (randint(-20, -5), randint(5, 15)),
+                            'lifeTime': 1, 'color': (0, 0, 0, 255),
+                            'alpha_shift_rate': randint(-40, -20),
+                            'width': randint(6, 10), 'width_shift_rate': -50})   
+            elif self.character_partical_args[0] <= self.character_partical_args[1]: # Play Animation & Effect
                 self.character_sprite_index += (14 * deltaTime) if self.character_sprite_index + 14 * deltaTime <\
-                    self.character_sprite_dim[self.character][0] * self.character_sprite_dim[self.character][1] else 0 # Play animate
+                    self.character_sprite_dim[self.character][0] * self.character_sprite_dim[self.character][1] else 0
                 for _ in range(6):
                     angle = self.character_partical_args[0] if not self.character_flipx else -(180 + self.character_partical_args[0])
                     for _ in range(randint(10, 20)):
-                        for shft_x in range(-int(self.character_partical_args[2] // 2),  int(self.character_partical_args[2] // 2) + 1):
+                        for shft_x in range(-int(self.character_partical_args[2][0] // 2),  int(self.character_partical_args[2][0] // 2) + 1):
                             self.particleSys.create({
                                 'type': 'square',
                                 'position': (self.character_target_pos[0] + self.character_partical_args[3] * cos(radians(angle)) + shft_x * 6
                                              , self.character_target_pos[1] + self.character_partical_args[3] * sin(radians(angle))),
                                 'position_shift_rate': (randint(-20, 20), randint(-15, -5)),
-                                'lifeTime': 1,
-                                'color': (196, 196, 196, 255),
+                                'lifeTime': 1, 'color': choices([(220, 220, 220, 220), (214, 214, 214, 214), (208, 208, 208, 208)])[0],
+                                #choices([(162, 64, 23, 127), (164, 31, 16, 127), (164, 65, 16, 127)])[0], #choices([(255, 255, 255, 127), (204, 204, 204, 127), (236, 236, 236, 127)])[0], #choices([(153, 0, 0, 127), (244, 229, 93, 127), (242, 228, 123, 127)])[0],
                                 'alpha_shift_rate': randint(-100, -20),
-                                'width': randint(8, 16),
-                                'width_shift_rate': -30,
+                                'width': randint(8, 16), 'width_shift_rate': -50,
                                 })
                     self.character_partical_args[0] += 100 * deltaTime
-                    self.character_partical_args[2] = self.character_partical_args[2] - 8 * deltaTime if self.character_partical_args[2] - 8 * deltaTime >= 1 else 1
+                    if self.character_partical_args[2][1] > 0:
+                        if self.character_partical_args[2][0] + 8 * deltaTime >= 10: self.character_partical_args[2][1] *= -1
+                        else: self.character_partical_args[2][0] += 8 * deltaTime
+                    else: self.character_partical_args[2][0] = self.character_partical_args[2][0] - 8 * deltaTime if self.character_partical_args[2][0] - 8 * deltaTime >= 1 else 1
                     self.character_partical_args[3] = self.character_partical_args[3] - 50 * deltaTime if self.character_partical_args[3] - 50 * deltaTime >= 1 else 1
-            else: # Hold back
+            else: # Trigger hold back
                 self.character_on_ultimate_action = False
                 self.character_sprite_index = 0
                 self.character_target_pos = (450, 562)
@@ -264,8 +289,10 @@ class BattleScene:
             else: # Idle
                 self.character_flipx = False
                 self.character_pos = self.character_target_pos
+            self.character_shadow_pos = (self.character_pos[0] -95, self.character_shadow_pos[1])
             self.character_sprite_index = self.character_sprite_index + 2.5 * deltaTime if self.character_sprite_index + 2.5 * deltaTime < 3 else 0
-
+        ### Screen Shake ???
+        
         # Render Scene Units
         self.render()
         
@@ -297,7 +324,8 @@ class BattleScene:
         pg.draw.ellipse(self.character_shadow, (0, 0, 0, 128), self.character_shadow.get_rect())
         character_surf = self.character_sprite[int(self.character_sprite_index)] if not self.character_flipx\
             else pg.transform.flip(self.character_sprite[int(self.character_sprite_index)], True, False)
-        if self.character_pos == self.character_target_pos: self.screen.blit(self.character_shadow, self.character_shadow_pos)
+        if self.character_pos == self.character_target_pos or self.character_shadow_on_follow:
+            self.screen.blit(self.character_shadow, self.character_shadow_pos)
         self.screen.blit(character_surf, character_surf.get_rect(center=self.character_pos))
         
         # temp_rect = pg.Rect(300, 360, 240, 360)
