@@ -1,4 +1,4 @@
-from GameUtils import pg, pd
+from GameUtils import pg, pd, repeat
 from GameUtils import Deck, ParticleSystem
 from GameUtils import radians, sin, cos
 from GameUtils import randint, choices
@@ -32,7 +32,8 @@ class BattleScene:
             4: '',
         }
         self.bg = pg.image.load(self.paths[bg_mapping[self.now_level]]).convert()
-        
+        self.bg_shft = repeat((0, 0))
+
         # Character
         self.character = 1 ###
         self.character_pos = (450, 562) 
@@ -119,6 +120,15 @@ class BattleScene:
     def register_events(self):
         self.eventSys.register_event_handler('character_action', self.character_action)
     
+    def screen_shake(self, amplitude: int, intensity: int, init_way:int = 1):
+        for _ in range(0, 3):
+            for x_shft in range(0, amplitude, intensity):
+                yield x_shft * init_way, 0
+            for x_shft in range(amplitude, 0, intensity):
+                yield x_shft * init_way, 0
+            init_way *= -1
+        while True: yield 0, 0
+
     def character_action(self, kwargs: dict):
         self.character_partical_args = []
         match kwargs['type']:
@@ -136,7 +146,7 @@ class BattleScene:
                 self.character_flipx = False if kwargs['dest'][0] > self.character_pos[0] else True
                 self.character_partical_args = [-40, 85, [1, 1], 260] # start_angle, end_angle, (width, sign), radius
     
-    def play_effect(self, input, deltaTime):
+    def handle_effect(self, input, deltaTime):
         
         match self.now_level:
             case 0: pass
@@ -183,13 +193,17 @@ class BattleScene:
     
     def build(self, input, deltaTime):
         '''Build all''' 
+        # Transparency
+        self.alpha -= deltaTime * 300
+        self.alpha = self.alpha if self.alpha >= 0 else 0 
         self.menu.attr['deltaTime'] = deltaTime
-        self.character_target_pos
+        
         # Handle Input
         # if input[0] == 1: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
         if input[0] == 1:
             if input[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
-            else: self.eventSys.trigger_event('character_action', type='single', motion_dis=100)
+            elif input[1][0] >= 480: self.eventSys.trigger_event('character_action', type='single', motion_dis=100)
+            else: self.eventSys.trigger_event('character_action', type='single', motion_dis=-100)
         if input[0] == 1:
             '''
             for _ in range(randint(15, 25)):
@@ -218,27 +232,20 @@ class BattleScene:
                     })
             #...
         
-        # Transparency
-        self.alpha -= deltaTime * 300
-        self.alpha = self.alpha if self.alpha >= 0 else 0 
-        
-        # Scene Effect
-        self.play_effect(input, deltaTime)
-        
         # Character Sprite index
         dist_x, dist_y = self.character_target_pos[0] - self.character_pos[0], self.character_target_pos[1] - self.character_pos[1]
         dist = (dist_x ** 2 + dist_y ** 2) ** 0.5
         
         if self.character_on_single_action:
             input = (-1, input[1]) # release cursor focus
-            if dist < 10 or abs(self.character_pos[0]) > abs(self.character_target_pos[0]):
+            if dist < 10 or (self.character_pos[0] > self.character_target_pos[0] and not self.character_flipx)\
+                or (self.character_pos[0] < self.character_target_pos[0] and self.character_flipx):
                 self.character_on_single_action = False
                 self.character_target_pos = (450, 562)
             else:
                 self.character_sprite_index = 0
                 # self.character_shadow_pos = (self.character_pos[0] -95, self.character_shadow_pos[1])
-                self.character_pos = (self.character_pos[0] + 1000 * deltaTime, self.character_pos[1])
-            
+                self.character_pos = (self.character_pos[0] + 1000 * deltaTime * (-1 if self.character_flipx else 1), self.character_pos[1])
         elif self.character_on_party_action:
             input = (-1, input[1]) # release cursor focus
             pass
@@ -280,6 +287,7 @@ class BattleScene:
                     else: self.character_partical_args[2][0] = self.character_partical_args[2][0] - 8 * deltaTime if self.character_partical_args[2][0] - 8 * deltaTime >= 1 else 1
                     self.character_partical_args[3] = self.character_partical_args[3] - 50 * deltaTime if self.character_partical_args[3] - 50 * deltaTime >= 1 else 1
             else: # Trigger hold back
+                self.bg_shft = self.screen_shake(20, 5)
                 self.character_on_ultimate_action = False
                 self.character_sprite_index = 0
                 self.character_target_pos = (450, 562)
@@ -291,8 +299,10 @@ class BattleScene:
                 self.character_pos = self.character_target_pos
             self.character_shadow_pos = (self.character_pos[0] -95, self.character_shadow_pos[1])
             self.character_sprite_index = self.character_sprite_index + 2.5 * deltaTime if self.character_sprite_index + 2.5 * deltaTime < 3 else 0
-        ### Screen Shake ???
         
+        # Scene Effect
+        self.handle_effect(input, deltaTime)
+
         # Render Scene Units
         self.render()
         
@@ -311,7 +321,8 @@ class BattleScene:
 
     def render(self):
         '''render all units'''
-        self.screen.blit(self.bg, (0, 0))
+        self.screen.fill((0, 0, 0, 255))
+        self.screen.blit(self.bg, next(self.bg_shft))
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
         
         # Buttons

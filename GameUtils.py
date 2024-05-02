@@ -1,6 +1,7 @@
 import pygame as pg
 import pandas as pd
 from typing import Callable
+from itertools import repeat
 from math import radians, sin, cos
 from random import randint, choices, uniform
 
