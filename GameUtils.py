@@ -18,6 +18,18 @@ def draw_dashed_line(screen: pg.surface, p1: tuple[float, float], p2: tuple[floa
              x += dx * interval[0]; y += dy * interval[0]
         else: x += dx * interval[1]; y += dy * interval[1]
 
+def outline_surface(surface: pg.Surface, color: tuple, width:int = 4, only_outline:bool = True):
+    '''Target on opaque pixels of the surface'''
+    sz_x, sz_y = surface.get_size()
+    surf = pg.Surface((sz_x, sz_y), pg.SRCALPHA) if only_outline else surface.copy()
+    mask = pg.mask.from_surface(surface, 0)
+    for pos in mask.outline():
+        x_way, y_way = 1 if pos[0] >= sz_x // 2 else -1, 1 if pos[1] >= sz_y // 2 else -1
+        for x_shft in range(0, width * x_way, x_way):
+            for y_shft in range(0, width * y_way, y_way):
+                surf.set_at((pos[0] + x_shft, pos[1] + y_shft), color)
+    return surf
+        
 # class GameSave:
 #       def __init__(self) -> None:
 #            pass
@@ -809,6 +821,80 @@ class UI:
             for rect in self.rects: rect.draw(screen, highlightSizeAmplify=0.05)
 
 
+class StatusBar:
+    def __init__(self, health:list[int, int], size: tuple[int, int], place: tuple[float, float], is_character: bool, buff_icons:list = [], shield_icon = None) -> None:
+        self.rects, self.uniq_rects, self.polygon = [], [], []
+        self.bg_rect, self.bg_polygon = [], []
+        self.health = health
+        base_x, base_y = place
+        self.place = place
+        sz_x, sz_y = size
+        self.padx, self.pady = padx, pady = 40, 10
+        self.line_width = line_width = 3
+        self.sheld_icon, self.sheld_icon_pos = shield_icon, (base_x + line_width, base_y + line_width)
+        self.shield_point = 0
+        self.uniq_point = 0
+        self.buff_icons = buff_icons
+        self.rest_length = rest_length = sz_x - (line_width * 4 + padx)
+        
+        if is_character:
+            # sheid
+            self.rects.append(pg.Rect((base_x + line_width, base_y), (padx, line_width)))
+            self.rects.append(pg.Rect((base_x, base_y + line_width), (line_width, (sz_y * 2) //3)))
+            self.rects.append(pg.Rect((base_x + line_width + padx, base_y + line_width), (line_width, (sz_y * 2) // 3)))
+            self.polygon.append([(base_x, base_y + line_width + (sz_y * 2) // 3), (base_x + line_width, base_y + line_width + (sz_y * 2) // 3),
+                                 (base_x + line_width + padx // 2, base_y + line_width + sz_y), (base_x + line_width + padx // 2, base_y + line_width * 2 + sz_y)])
+            self.polygon.append([(base_x + line_width + padx - 1, base_y + line_width + (sz_y * 2) // 3), (base_x + line_width * 2 + padx - 1, base_y + line_width + (sz_y * 2) // 3),
+                                 (base_x + line_width + padx // 2, base_y + line_width * 2 + sz_y), (base_x + line_width + padx // 2, base_y + line_width + sz_y)])
+            
+            self.bg_rect.append(pg.Rect((base_x + line_width, base_y + line_width), (padx, (sz_y * 2) // 3)))
+            self.bg_polygon.append([(base_x + line_width, base_y + line_width + (sz_y * 2) // 3),
+                                    (base_x + line_width + padx, base_y + line_width + (sz_y * 2) // 3),
+                                    (base_x + line_width + padx // 2, base_y + line_width + sz_y)])
+            
+            # bars
+            divide_sz = 4
+            self.rects.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 2), (rest_length, line_width)))
+            self.rects.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 3 + pady), (rest_length, line_width)))
+            self.rects.append(pg.Rect((base_x + line_width * 2 + padx + rest_length, base_y + line_width * 3), (line_width, pady)))
+            self.bg_rect.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 3), (rest_length, pady)))
+            
+            thicness = pady * 4 // 5
+            for i in range(divide_sz):
+                  dx = base_x + line_width * 3 + padx + (rest_length / 2) * (i + 1) / divide_sz
+                  self.rects.append(pg.Rect((dx, base_y + line_width * 4 + pady), (line_width, thicness / 2)))
+                  self.rects.append(pg.Rect((dx - line_width, base_y + line_width * 4 + pady + thicness / 2), (line_width, thicness / 2)))
+                  self.uniq_rects.append(pg.Rect((dx - rest_length / 2 / divide_sz - (line_width if not i else 0), base_y + line_width * 4 + pady),
+                                                 (round(rest_length / 2 / divide_sz + (line_width if not i else 0)), thicness)))
+                  
+            self.rects.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 4 + pady + thicness), (rest_length / 2, line_width)))
+            self.bg_rect.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 4 + pady), (rest_length / 2 + line_width, thicness)))
+            
+        else: 
+            pass
+
+    def draw(self, screen: pg.surface, line_color:tuple[int, int, int] = (175, 185, 195), shield_color: tuple[int, int, int] = (56, 74, 74),
+             bg_color:tuple[int, int, int] = (24, 26, 35), health_color: tuple[int, int, int] = (125, 26, 35), health_with_shield_color: tuple[int, int, int] = (0, 26, 35),
+             uniq_color: tuple[int, int, int] = (51, 51, 153)):
+        outline_color = shield_color if self.shield_point > 0 else line_color
+        for points in self.bg_polygon: pg.draw.polygon(screen, bg_color, points)
+        for rect in self.bg_rect: pg.draw.rect(screen, bg_color, rect)
+        pg.draw.rect(screen, health_color if self.shield_point == 0 else health_with_shield_color, 
+                     pg.Rect((self.place[0] + self.line_width * 2 + self.padx, self.place[1] + self.line_width * 3), (self.rest_length * self.health[0] / self.health[1], self.pady)))
+        for i in range(self.uniq_point % (len(self.uniq_rects) + 1)): pg.draw.rect(screen, uniq_color, self.uniq_rects[i])
+        if self.sheld_icon is not None:
+            screen.blit(self.sheld_icon, self.sheld_icon_pos)
+            UI.Text(str(self.shield_point), (self.place[0] + 8, self.place[1] + 6),
+                    (31, 31), fg=(196, 196, 196)).draw(screen)
+        for points in self.polygon: pg.draw.polygon(screen, outline_color, points)
+        for rect in self.rects: pg.draw.rect(screen, outline_color, rect)
+             
+        # Buff
+        for buff in self.buff_icons:
+            # ...
+            pass
+        
+      
 class Deck:
     def __init__(self, deck_path: str, card_icon_path: str, deck_index: int, cards:list = None) -> None:
         self.cards = []
@@ -961,7 +1047,7 @@ class ParticleSystem:
         def build_circle(self, screen: pg.surface, deltaTime: float, min_radius:float = 0.2):
             surf = pg.Surface((self.radius * 2, self.radius * 2), pg.SRCALPHA)
             surf.fill((0, 0, 0, 0))
-            pg.draw.circle(surf, self.color, (self.radius, self.radius), self.radius)
+            pg.draw.circle(surf, self.color, (self.radius, self.radius), self.radius) #, width=1)
             screen.blit(surf, self.pos)
             
             # shift

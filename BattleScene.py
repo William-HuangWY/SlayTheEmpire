@@ -1,6 +1,6 @@
 from GameUtils import pg, pd, repeat
-from GameUtils import Deck, ParticleSystem
-from GameUtils import radians, sin, cos
+from GameUtils import StatusBar, Deck, ParticleSystem
+from GameUtils import radians, sin, cos, outline_surface
 from GameUtils import randint, choices
 
 class BattleScene:
@@ -34,8 +34,26 @@ class BattleScene:
         self.bg = pg.image.load(self.paths[bg_mapping[self.now_level]]).convert()
         self.bg_shft = repeat((0, 0))
 
+        # Icons
+        self.battleIcons = []
+        battleIcons = pg.image.load(self.paths['BattleIcons']).convert_alpha()
+        battleIcon_sz = (40, 45)
+        for row in range(battleIcons.get_size()[1] // battleIcon_sz[1]):
+            for col in range(battleIcons.get_size()[0] // battleIcon_sz[0]):
+                self.battleIcons.append(battleIcons.subsurface((col * battleIcon_sz[0], row * battleIcon_sz[1], battleIcon_sz[0], battleIcon_sz[1])))
+        
+        self.exhaustCardIcon = pg.image.load(self.paths['ExhaustCardIcon']).convert_alpha()
+        self.exhaustCardIcon_pos = (1820, 800)
+        self.exhaustCardIcon_hovered = False
+        
         # Character
         self.character = 1 ###
+        self.character_health = {
+            1: [84, 84],
+            2: [0, 0],
+            3: [0, 0],
+            4: [0, 0],
+        }[self.character]
         self.character_pos = (450, 562) 
         self.character_target_pos = self.character_pos
         self.character_sprite = []
@@ -63,6 +81,9 @@ class BattleScene:
         self.character_shadow = pg.Surface((180, 40), pg.SRCALPHA)
         self.character_shadow_pos = (self.character_pos[0] -95, 715)
         self.character_shadow_on_follow = False
+        statusBar_outer_length, statusBar_outer_height = 320 , 45
+        self.character_statusBar = StatusBar(self.character_health, (statusBar_outer_length, statusBar_outer_height), (self.character_pos[0] - statusBar_outer_length // 2,
+                                              self.character_pos[1] - self.character_sprite_sz[1] // 2 - statusBar_outer_height * 2), is_character=True, shield_icon=self.battleIcons[0])
         
         # Deck
         self.deck = Deck(self.paths[f'Deck{self.character}'], self.paths[f'Deck{self.character}_Icons'], self.character,
@@ -74,6 +95,7 @@ class BattleScene:
         energe_stones_sz = (energe_stones.get_size()[0] // 4, energe_stones.get_size()[1] // 1)
         for i in range(4): self.energeStone.append(energe_stones.subsurface((energe_stones_sz[0] * i, 0, energe_stones_sz[0], energe_stones_sz[1])))
         self.energeStone = self.energeStone[self.character - 1]
+        self.energeStone_pos = (30, 795)
         
         # Card Pile
         self.card_pile = []
@@ -81,6 +103,8 @@ class BattleScene:
         card_pile_sz = (card_piles.get_size()[0] // 4, card_piles.get_size()[1] // 1)
         for i in range(4): self.card_pile.append(card_piles.subsurface((card_pile_sz[0] * i, 0, card_pile_sz[0], card_pile_sz[1])))
         self.card_pile = self.card_pile[self.character - 1]
+        self.card_pile_pos = (30, 885)
+        self.card_pile_hovered = False
         
         # DisCard Pile
         self.discard_pile = []
@@ -88,6 +112,8 @@ class BattleScene:
         discard_pile_sz = (discard_piles.get_size()[0] // 4, discard_piles.get_size()[1] // 1)
         for i in range(4): self.discard_pile.append(discard_piles.subsurface((discard_pile_sz[0] * i, 0, discard_pile_sz[0], discard_pile_sz[1])))
         self.discard_pile = self.discard_pile[self.character - 1]
+        self.discard_pile_pos = (1710, 915)
+        self.discard_pile_hovered = False
         
         # Ornamental Sprite ('src', (num: row, col), [init_pos: x, y])
         sprite_mapping = {
@@ -110,9 +136,6 @@ class BattleScene:
                 block_surface = Sprite.subsurface((top_left_x, top_left_y, self.sprite_sz[0], self.sprite_sz[1]))
                 block_surface = pg.transform.scale(block_surface, (self.sprite_sz[0] * scale, self.sprite_sz[1] * scale))
                 self.sprite[0].append(block_surface)
-
-        # Icons
-        self.exhaustCardIcon = pg.image.load(self.paths['ExhaustCardIcon']).convert_alpha()
         
         # event registering
         self.register_events()
@@ -123,9 +146,9 @@ class BattleScene:
     def screen_shake(self, amplitude: int, intensity: int, init_way:int = 1):
         for _ in range(0, 3):
             for x_shft in range(0, amplitude, intensity):
-                yield x_shft * init_way, 0
+                yield x_shft * init_way, randint(-1, 1)
             for x_shft in range(amplitude, 0, intensity):
-                yield x_shft * init_way, 0
+                yield x_shft * init_way, randint(-1, 1)
             init_way *= -1
         while True: yield 0, 0
 
@@ -199,38 +222,46 @@ class BattleScene:
         self.menu.attr['deltaTime'] = deltaTime
         
         # Handle Input
-        # if input[0] == 1: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
+        if input[1] is not None:
+            self.card_pile_hovered, self.discard_pile_hovered, self.exhaustCardIcon_hovered = False, False, False
+            if self.card_pile.get_rect(topleft=(self.card_pile_pos)).collidepoint(input[1]):
+                self.card_pile_hovered = True
+            elif self.discard_pile.get_rect(topleft=(self.discard_pile_pos)).collidepoint(input[1]):
+                self.discard_pile_hovered = True
+            elif self.exhaustCardIcon.get_rect(topleft=(self.exhaustCardIcon_pos)).collidepoint(input[1]):
+                self.exhaustCardIcon_hovered = True
+                
+        # if input[0] == 1:
+        #     if input[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
+        #     elif input[1][0] >= 480: self.eventSys.trigger_event('character_action', type='single', motion_dis=100)
+        #     else: self.eventSys.trigger_event('character_action', type='single', motion_dis=-100)
         if input[0] == 1:
-            if input[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
-            elif input[1][0] >= 480: self.eventSys.trigger_event('character_action', type='single', motion_dis=100)
-            else: self.eventSys.trigger_event('character_action', type='single', motion_dis=-100)
-        if input[0] == 1:
-            '''
+            #'''
             for _ in range(randint(15, 25)):
                 self.particleSys.create({
                     'type': 'circle',
                     'position': (input[1][0], input[1][1]),
-                    'position_shift_rate': (randint(-50, 50), randint(-30, -10)),
-                    'lifeTime': 6,
-                    'color': (255, 255, 255, 255),
-                    'alpha_shift_rate': randint(-100, -20),
-                    'radius': randint(4, 8),
-                    'radius_shift_rate': -10,
+                    'position_shift_rate': (randint(-50, 50), randint(-50, 50)),
+                    'lifeTime': 3,
+                    'color': (224, 224, 224, 224),
+                    'alpha_shift_rate': randint(-200, -100),
+                    'radius': randint(6, 10),
+                    'radius_shift_rate': -15,
                     })
             #'''
-            #'''
-            for _ in range(randint(15, 25)):
+            '''
+            for _ in range(randint(10, 20)):
                 self.particleSys.create({
                     'type': 'square',
                     'position': (input[1][0], input[1][1]),
-                    'position_shift_rate': (randint(-50, 50), randint(-30, -10)),
-                    'lifeTime': 6,
+                    'position_shift_rate': (randint(-50, 50), randint(-50, 50)),
+                    'lifeTime': 4,
                     'color': (255, 255, 255, 255),
                     'alpha_shift_rate': randint(-100, -20),
-                    'width': randint(6, 12),
-                    'width_shift_rate': -10,
+                    'width': randint(6, 10),
+                    'width_shift_rate': -15,
                     })
-            #...
+            '''
         
         # Character Sprite index
         dist_x, dist_y = self.character_target_pos[0] - self.character_pos[0], self.character_target_pos[1] - self.character_pos[1]
@@ -306,12 +337,12 @@ class BattleScene:
         # Render Scene Units
         self.render()
         
+        # Render Particle
+        self.particleSys.handle_particle(self.screen, deltaTime)
+        
         # Build Deck
         on_drag = self.deck.build(self.screen, input, deltaTime)
         if on_drag: self.render_indicators()
-
-        # Handle Particle
-        self.particleSys.handle_particle(self.screen, deltaTime)
             
         # Overlay
         self.overlay.fill((0, 0, 0, self.alpha))
@@ -326,10 +357,27 @@ class BattleScene:
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
         
         # Buttons
-        self.screen.blit(self.energeStone, (30, 795))
-        self.screen.blit(self.card_pile, (30, 885))
-        self.screen.blit(self.discard_pile, (1710, 915))
-        self.screen.blit(self.exhaustCardIcon, (1820, 800)) # Add: Gray(OuterCircle) + Light Blue(Number)
+        self.screen.blit(self.energeStone, self.energeStone_pos)
+        self.screen.blit(self.card_pile, self.card_pile_pos)
+        if self.card_pile_hovered:
+            self.screen.blit(outline_surface(self.card_pile, (245, 245, 255, 200)), self.card_pile_pos)
+        self.screen.blit(self.discard_pile, self.discard_pile_pos)
+        if self.discard_pile_hovered:
+            self.screen.blit(outline_surface(self.discard_pile, (245, 245, 255, 200)), self.discard_pile_pos)
+        self.screen.blit(self.exhaustCardIcon, self.exhaustCardIcon_pos) # Add: Gray(OuterCircle) + Light Blue(Number)
+        if self.exhaustCardIcon_hovered and randint(0, 1):
+            for pos_shft in [[21, 42], [34, 44], [44, 46], [56, 48], [65, 51], ]:
+                self.particleSys.create({
+                    'type': 'square',
+                    'position': (self.exhaustCardIcon_pos[0] + pos_shft[0] + randint(-4, 4),
+                                 self.exhaustCardIcon_pos[1] + pos_shft[1] + randint(-4, 4)),
+                    'position_shift_rate': (randint(-15, 20), randint(-40, 50)),
+                    'lifeTime': 1,
+                    'color': choices([(24, 24, 24, 200), (102, 36, 42, 200)])[0],
+                    'alpha_shift_rate': randint(-160, -80),
+                    'width': randint(4, 8),
+                    'width_shift_rate': -8,
+                    })
         
         # Character
         pg.draw.ellipse(self.character_shadow, (0, 0, 0, 128), self.character_shadow.get_rect())
@@ -342,6 +390,9 @@ class BattleScene:
         # temp_rect = pg.Rect(300, 360, 240, 360)
         # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
 
+        # Status Bar
+        self.character_statusBar.draw(self.screen)
+        
         # Draw Menu
         self.menu.draw(self.screen)
         
@@ -357,6 +408,3 @@ class BattleScene:
         
         self.screen.blit(sep_line, (0, line_y))
         self.screen.blit(sep_mask, (0, line_y + line_wide))
-        
-        
-        
