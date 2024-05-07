@@ -60,11 +60,13 @@ class BattleScene:
         self.character_sprite_index = 0
         self.character_flipx = False
         self.character_on_single_action = False
-        self.character_on_party_action = False
         self.character_on_ultimate_action = False
+        self.character_on_hurt_action = False
+        self.character_on_party_action = False
+        self.character_on_die_action = False
         self.character_partical_args = []
         self.character_sprite_dim = {
-            1: [2, 3],
+            1: [3, 3],
             2: [0, 0],
             3: [0, 0],
             4: [0, 0],
@@ -84,6 +86,7 @@ class BattleScene:
         statusBar_outer_length, statusBar_outer_height = 320 , 45
         self.character_statusBar = StatusBar(self.character_health, (statusBar_outer_length, statusBar_outer_height), (self.character_pos[0] - statusBar_outer_length // 2,
                                               self.character_pos[1] - self.character_sprite_sz[1] // 2 - statusBar_outer_height * 2), is_character=True, shield_icon=self.battleIcons[0])
+        self.character_statusBar_hide = False
         
         # Deck
         self.deck = Deck(self.paths[f'Deck{self.character}'], self.paths[f'Deck{self.character}_Icons'], self.character,
@@ -160,14 +163,20 @@ class BattleScene:
                 self.character_target_pos = (self.character_target_pos[0] + kwargs['motion_dis'], self.character_target_pos[1])
                 self.character_shadow_on_follow = True
                 self.character_flipx = False if kwargs['motion_dis'] > 0 else True
-            case 'party':
-                self.character_on_party_action = True
             case 'ultimate':
                 self.character_on_ultimate_action = True
                 self.character_target_pos = kwargs['dest']
                 self.character_shadow_on_follow = False
+                self.character_statusBar_hide = True
                 self.character_flipx = False if kwargs['dest'][0] > self.character_pos[0] else True
                 self.character_partical_args = [-40, 85, [1, 1], 260] # start_angle, end_angle, (width, sign), radius
+            case 'hurt':
+                self.character_on_hurt_action = True
+                self.character_sprite_index = 6
+            case 'party':
+                self.character_on_party_action = True
+            case 'die':
+                self.character_on_die_action = True
     
     def handle_effect(self, input, deltaTime):
         
@@ -322,11 +331,19 @@ class BattleScene:
                 self.character_on_ultimate_action = False
                 self.character_sprite_index = 0
                 self.character_target_pos = (450, 562)
+        elif self.character_on_hurt_action:
+            input = (-1, input[1]) # release cursor focus
+            if self.character_sprite_index + 25 * deltaTime < 9: self.character_sprite_index += 25 * deltaTime
+            else: self.character_on_hurt_action = False
+        elif self.character_on_die_action:
+            input = (-1, input[1]) # release cursor focus
+            pass
         else: # Default
             if (dist_x ** 2 + dist_y ** 2) ** 0.5 > 10: # Move back
                 self.character_pos = (self.character_pos[0] + (dist_x * deltaTime * 1200 / dist), self.character_pos[1] + (dist_y * deltaTime * 1200 / dist))
             else: # Idle
                 self.character_flipx = False
+                self.character_statusBar_hide = False
                 self.character_pos = self.character_target_pos
             self.character_shadow_pos = (self.character_pos[0] -95, self.character_shadow_pos[1])
             self.character_sprite_index = self.character_sprite_index + 2.5 * deltaTime if self.character_sprite_index + 2.5 * deltaTime < 3 else 0
@@ -391,7 +408,7 @@ class BattleScene:
         # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
 
         # Status Bar
-        self.character_statusBar.draw(self.screen)
+        if not self.character_statusBar_hide: self.character_statusBar.draw(self.screen)
         
         # Draw Menu
         self.menu.draw(self.screen)

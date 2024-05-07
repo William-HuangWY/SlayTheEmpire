@@ -837,28 +837,28 @@ class StatusBar:
         self.buff_icons = buff_icons
         self.rest_length = rest_length = sz_x - (line_width * 4 + padx)
         
+        # sheid
+        self.rects.append(pg.Rect((base_x + line_width, base_y), (padx, line_width)))
+        self.rects.append(pg.Rect((base_x, base_y + line_width), (line_width, (sz_y * 2) //3)))
+        self.rects.append(pg.Rect((base_x + line_width + padx, base_y + line_width), (line_width, (sz_y * 2) // 3)))
+        self.polygon.append([(base_x, base_y + line_width + (sz_y * 2) // 3), (base_x + line_width, base_y + line_width + (sz_y * 2) // 3),
+                              (base_x + line_width + padx // 2, base_y + line_width + sz_y), (base_x + line_width + padx // 2, base_y + line_width * 2 + sz_y)])
+        self.polygon.append([(base_x + line_width + padx - 1, base_y + line_width + (sz_y * 2) // 3), (base_x + line_width * 2 + padx - 1, base_y + line_width + (sz_y * 2) // 3),
+                              (base_x + line_width + padx // 2, base_y + line_width * 2 + sz_y), (base_x + line_width + padx // 2, base_y + line_width + sz_y)])
+      
+        self.bg_rect.append(pg.Rect((base_x + line_width, base_y + line_width), (padx, (sz_y * 2) // 3)))
+        self.bg_polygon.append([(base_x + line_width, base_y + line_width + (sz_y * 2) // 3),
+                              (base_x + line_width + padx, base_y + line_width + (sz_y * 2) // 3),
+                              (base_x + line_width + padx // 2, base_y + line_width + sz_y)])
+      
+        # bars
+        divide_sz = 4
+        self.rects.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 2), (rest_length, line_width)))
+        self.rects.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 3 + pady), (rest_length, line_width)))
+        self.rects.append(pg.Rect((base_x + line_width * 2 + padx + rest_length, base_y + line_width * 3), (line_width, pady)))
+        self.bg_rect.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 3), (rest_length, pady)))
+            
         if is_character:
-            # sheid
-            self.rects.append(pg.Rect((base_x + line_width, base_y), (padx, line_width)))
-            self.rects.append(pg.Rect((base_x, base_y + line_width), (line_width, (sz_y * 2) //3)))
-            self.rects.append(pg.Rect((base_x + line_width + padx, base_y + line_width), (line_width, (sz_y * 2) // 3)))
-            self.polygon.append([(base_x, base_y + line_width + (sz_y * 2) // 3), (base_x + line_width, base_y + line_width + (sz_y * 2) // 3),
-                                 (base_x + line_width + padx // 2, base_y + line_width + sz_y), (base_x + line_width + padx // 2, base_y + line_width * 2 + sz_y)])
-            self.polygon.append([(base_x + line_width + padx - 1, base_y + line_width + (sz_y * 2) // 3), (base_x + line_width * 2 + padx - 1, base_y + line_width + (sz_y * 2) // 3),
-                                 (base_x + line_width + padx // 2, base_y + line_width * 2 + sz_y), (base_x + line_width + padx // 2, base_y + line_width + sz_y)])
-            
-            self.bg_rect.append(pg.Rect((base_x + line_width, base_y + line_width), (padx, (sz_y * 2) // 3)))
-            self.bg_polygon.append([(base_x + line_width, base_y + line_width + (sz_y * 2) // 3),
-                                    (base_x + line_width + padx, base_y + line_width + (sz_y * 2) // 3),
-                                    (base_x + line_width + padx // 2, base_y + line_width + sz_y)])
-            
-            # bars
-            divide_sz = 4
-            self.rects.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 2), (rest_length, line_width)))
-            self.rects.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 3 + pady), (rest_length, line_width)))
-            self.rects.append(pg.Rect((base_x + line_width * 2 + padx + rest_length, base_y + line_width * 3), (line_width, pady)))
-            self.bg_rect.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 3), (rest_length, pady)))
-            
             thicness = pady * 4 // 5
             for i in range(divide_sz):
                   dx = base_x + line_width * 3 + padx + (rest_length / 2) * (i + 1) / divide_sz
@@ -869,9 +869,6 @@ class StatusBar:
                   
             self.rects.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 4 + pady + thicness), (rest_length / 2, line_width)))
             self.bg_rect.append(pg.Rect((base_x + line_width * 2 + padx, base_y + line_width * 4 + pady), (rest_length / 2 + line_width, thicness)))
-            
-        else: 
-            pass
 
     def draw(self, screen: pg.surface, line_color:tuple[int, int, int] = (175, 185, 195), shield_color: tuple[int, int, int] = (56, 74, 74),
              bg_color:tuple[int, int, int] = (24, 26, 35), health_color: tuple[int, int, int] = (125, 26, 35), health_with_shield_color: tuple[int, int, int] = (0, 26, 35),
