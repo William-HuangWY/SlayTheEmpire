@@ -11,7 +11,7 @@ version = '0.0.0'
 gameDataFolder = 'Assets'
 sourceGraphFolder = 'Graph'
 directory = getcwd()
-directory = directory if exists(join(directory, gameDataFolder)) else ''
+dire5ctory = directory if exists(join(directory, gameDataFolder)) else ''
 
 GameStatus_tb = 'GAMESTATUS'
 Gamebuildin_tb = 'GAMEBUILDIN'

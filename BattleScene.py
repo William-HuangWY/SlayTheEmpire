@@ -162,7 +162,10 @@ class BattleScene:
                 self.character_on_single_action = True
                 self.character_target_pos = (self.character_target_pos[0] + kwargs['motion_dis'], self.character_target_pos[1])
                 self.character_shadow_on_follow = True
-                self.character_flipx = False if kwargs['motion_dis'] > 0 else True
+                self.character_flipx = False if kwargs['motion_dis'] > 0 else True #  effect_pos1=(600, 600), effect_pos2=(700, 650)
+                dx1, dy1 = kwargs['effect_pos1']; dx2, dy2 = kwargs['effect_pos2']; dist = ((dx2 - dx1) ** 2 + (dy2 - dy1) ** 2) ** 0.5
+                self.character_partical_args = [(dx1, dy1), ((dx1 + dx2) / 2, (dy1 + dy2) / 2), (dx2, dy2), ((dx2 - dx1) / dist, (dy2 - dy1) / dist), # pos1, mid, pos2, vector
+                                                kwargs.get('effect_speed', 500), 1, kwargs.get('effect_acclerate', 100), kwargs.get('effect_width_rate', 50), dist, False] # spd, w_rate, spd_arg, w_rate_arg, origin_dist, done
             case 'ultimate':
                 self.character_on_ultimate_action = True
                 self.character_target_pos = kwargs['dest']
@@ -239,11 +242,13 @@ class BattleScene:
                 self.discard_pile_hovered = True
             elif self.exhaustCardIcon.get_rect(topleft=(self.exhaustCardIcon_pos)).collidepoint(input[1]):
                 self.exhaustCardIcon_hovered = True
-                
+        
         # if input[0] == 1:
+        #     center, length, way = (1000, 600), 240, 1 if randint(0, 1) else -1
         #     if input[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
-        #     elif input[1][0] >= 480: self.eventSys.trigger_event('character_action', type='single', motion_dis=100)
-        #     else: self.eventSys.trigger_event('character_action', type='single', motion_dis=-100)
+        #     else: self.eventSys.trigger_event('character_action', type='single', motion_dis=100,
+        #                                       effect_pos1=(center[0] - (way * length // 2), center[1] + randint(0, length * 3 // 4)),
+        #                                       effect_pos2=(center[0] + (way * length // 2), center[1] - randint(0, length * 3 // 4)))
         if input[0] == 1:
             #'''
             for _ in range(randint(15, 25)):
@@ -278,6 +283,28 @@ class BattleScene:
         
         if self.character_on_single_action:
             input = (-1, input[1]) # release cursor focus
+            if not self.character_partical_args[-1]: # Particals
+                for _ in range(randint(30, 60)):
+                    distx, disty = self.character_partical_args[0][0] - self.character_partical_args[2][0], self.character_partical_args[0][1] - self.character_partical_args[2][1]
+                    dist_end, dist_thres = (distx ** 2 + disty ** 2) ** 0.5, 20
+                    for y_shft in range(-int(self.character_partical_args[5] // 2), int(self.character_partical_args[5] // 2) + 1):
+                        self.particleSys.create({
+                            'type': 'square',
+                            'position': (self.character_partical_args[0][0], self.character_partical_args[0][1] + y_shft),
+                            'position_shift_rate': (randint(-10, 10), randint(-30, 30)),
+                            'lifeTime': 1, 'color': choices([(220, 220, 220, 220), (214, 214, 214, 214), (208, 208, 208, 208)])[0],
+                            'alpha_shift_rate': randint(-100, -20),
+                            'width': randint(8, 16), 'width_shift_rate': -50,
+                            })
+
+                    self.character_partical_args[0] = (self.character_partical_args[0][0] + self.character_partical_args[3][0] * deltaTime * self.character_partical_args[4],
+                                                       self.character_partical_args[0][1] + self.character_partical_args[3][1] * deltaTime * self.character_partical_args[4])
+                    self.character_partical_args[4] += self.character_partical_args[6] * deltaTime
+                    self.character_partical_args[5] += self.character_partical_args[7] * deltaTime
+                    if self.character_partical_args[7] > 0 and abs(dist_end - self.character_partical_args[-2] / 2) < dist_thres: self.character_partical_args[7] *= -1
+                    if self.character_partical_args[3][0] > 0: self.character_partical_args[-1] = True if self.character_partical_args[0][0] >= self.character_partical_args[2][0] else False
+                    elif self.character_partical_args[3][0] < 0: self.character_partical_args[-1] = True if self.character_partical_args[0][0] <= self.character_partical_args[2][0] else False
+                    if dist_end < dist_thres: self.character_partical_args[-1] = True
             if dist < 10 or (self.character_pos[0] > self.character_target_pos[0] and not self.character_flipx)\
                 or (self.character_pos[0] < self.character_target_pos[0] and self.character_flipx):
                 self.character_on_single_action = False
@@ -309,7 +336,7 @@ class BattleScene:
                 for _ in range(6):
                     angle = self.character_partical_args[0] if not self.character_flipx else -(180 + self.character_partical_args[0])
                     for _ in range(randint(10, 20)):
-                        for shft_x in range(-int(self.character_partical_args[2][0] // 2),  int(self.character_partical_args[2][0] // 2) + 1):
+                        for shft_x in range(-int(self.character_partical_args[2][0] // 2), int(self.character_partical_args[2][0] // 2) + 1):
                             self.particleSys.create({
                                 'type': 'square',
                                 'position': (self.character_target_pos[0] + self.character_partical_args[3] * cos(radians(angle)) + shft_x * 6
@@ -341,6 +368,8 @@ class BattleScene:
         else: # Default
             if (dist_x ** 2 + dist_y ** 2) ** 0.5 > 10: # Move back
                 self.character_pos = (self.character_pos[0] + (dist_x * deltaTime * 1200 / dist), self.character_pos[1] + (dist_y * deltaTime * 1200 / dist))
+                if bool(dist_x > 0 and self.character_pos[0] > self.character_target_pos[0]) or\
+                   bool(dist_x < 0 and self.character_pos[0] < self.character_target_pos[0]): self.character_pos = self.character_target_pos
             else: # Idle
                 self.character_flipx = False
                 self.character_statusBar_hide = False
@@ -360,7 +389,7 @@ class BattleScene:
         # Build Deck
         on_drag = self.deck.build(self.screen, input, deltaTime)
         if on_drag: self.render_indicators()
-            
+
         # Overlay
         self.overlay.fill((0, 0, 0, self.alpha))
         self.screen.blit(self.overlay, (0, 0))
