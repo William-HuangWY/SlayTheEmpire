@@ -1,4 +1,4 @@
-from GameUtils import pg, UI
+from GameUtils import pg, gc, UI
 from GameUtils import randint
 
 from EventSystem import *
@@ -53,6 +53,7 @@ class GameWindow:
     
     def switch_scene(self, kwargs: dict):
         self.scene = 'Transition'
+        if 'Transition' in self.scenes: del self.scenes['Transition']; gc.collect()
         self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 2),
                                                  bg_index=pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS'])['Level'][0])
 
@@ -67,6 +68,8 @@ class GameWindow:
     def generate_room_scene(self, kwargs: dict):
         print('GameWindow - generate_room_scene:', kwargs)
         # {'room_index': ?, 'pivot_index': 0, 'event index': ''}
+        if 'Room' in self.scenes: del self.scenes['Room']; gc.collect()
+        
         match kwargs['room_index']:
             case 0: room_scene = None
             case 1: room_scene = None
@@ -95,6 +98,7 @@ class GameWindow:
         
     def reload(self, kwargs: dict):
         self.scenes = None
+        del self.scenes; gc.collect()
         self.scenes = self.load_scenes(self.paths)
         
     def load_scenes(self, paths):

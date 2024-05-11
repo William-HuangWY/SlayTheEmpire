@@ -45,6 +45,7 @@ GamePaths = {
     'MapIcons': join(directory, gameDataFolder, sourceGraphFolder, 'MapIcons.png'),
     'MenuIcons': join(directory, gameDataFolder, sourceGraphFolder, 'MenuIcons.png'),
     'BattleIcons': join(directory, gameDataFolder, sourceGraphFolder, 'BattleIcons.png'),
+    'Monsters': join(directory, gameDataFolder, sourceGraphFolder, 'Monsters.png'),
 }
 
 def OpenTb(table_name, columns, db_name='GameSave.db'):
@@ -60,7 +61,7 @@ def OpenTb(table_name, columns, db_name='GameSave.db'):
         conn.execute(f"CREATE TABLE IF NOT EXISTS {table_name} ({columns[0]} TEXT PRIMARY KEY{', ' + columns_str if columns_str else ''});")
         return conn, False
 
-if __name__ == '__main__':  
+if __name__ == '__main__':
     environ['SDL_VIDEO_WINDOW_POS'] = "%d,%d" % (0, 10)
     complete = True
     
