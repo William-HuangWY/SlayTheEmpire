@@ -49,15 +49,15 @@ class BattleScene:
         
         # Character
         self.character_index = 1
-        self.character = Character(index=self.character_index, position=(450, 562), scr_paths=self.paths,
+        self.character = Character(index=self.character_index, position=(440, 562), scr_paths=self.paths,
                                    icons={'shield_icon': self.battleIcons[0],},
                                    particleSystem=self.particleSys, eventSystem=self.eventSys)
         
         # Enemy
         self.enemy_party = EnemyParty(source_path=self.paths['Monsters'])
-        self.enemy_party.set_enemy(index=0, position_index=0)
-        self.enemy_party.set_enemy(index=0, position_index=1)
-        self.enemy_party.set_enemy(index=0, position_index=2)
+        self.enemy_party.set_enemy(index=0, position_index=0, eventSystem=self.eventSys)
+        self.enemy_party.set_enemy(index=0, position_index=1, eventSystem=self.eventSys)
+        self.enemy_party.set_enemy(index=0, position_index=2, eventSystem=self.eventSys)
         
         # Deck
         self.deck = Deck(self.paths[f'Deck{self.character_index}'], self.paths[f'Deck{self.character_index}_Icons'], self.character_index,
