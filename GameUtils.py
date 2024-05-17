@@ -30,7 +30,12 @@ def outline_surface(surface: pg.Surface, color: tuple, width:int = 4, only_outli
             for y_shft in range(0, width * y_way, y_way):
                 surf.set_at((pos[0] + x_shft, pos[1] + y_shft), color)
     return surf
-        
+
+def ellipse_outline_points(x_axis: int, y_axis: int): # Semi-horizontal axis, Semi-vertical axis
+    temp_surf = pg.Surface((x_axis * 2, y_axis * 2), pg.SRCALPHA)
+    pg.draw.ellipse(temp_surf, (255, 255, 255), temp_surf.get_rect())
+    return pg.mask.from_surface(temp_surf, 0).outline()
+
 # class GameSave:
 #       def __init__(self) -> None:
 #            pass
@@ -920,7 +925,7 @@ class StatusBar:
             self.health_point, self.shield_point, self.uniq_point = hp_pt, shd_pt, uniq_pt
             self.draw_background(self.bg_color, self.sz[0], self.sz[1], self.is_character)
             self.draw_rects(self.outline_color[0 if shd_pt == 0 else 1], self.health_color[0 if shd_pt == 0 else 1], self.sz[0], self.sz[1], self.is_character)
-            self.draw_icons(self.sz[0], self.sz[1],text_mid=(self.line_width * 2 + self.padx + (self.sz[0] - (self.line_width * 4 + self.padx)) // 2,
+            self.draw_icons(self.sz[0], self.sz[1],text_mid=(self.line_width * 2 + self.padx + (self.sz[0] - (self.line_width * 4 + self.padx)) // 2 - 1,
                                                              self.line_width * 3 + self.pady // 2))
         
     def draw(self, screen: pg.surface):
@@ -1063,11 +1068,10 @@ class Character:
                 self.sprite.append(sprite.subsurface((col * self.sprite_sz[0], row * self.sprite_sz[1], self.sprite_sz[0], self.sprite_sz[1])))
         
         self.flipx = False
-        self.deltaTime = 0
         self.pos, self.base_pos, self.target_pos = position, position, position
         
-        self.shadow = pg.Surface((180, 40), pg.SRCALPHA)
-        self.shadow_pos = (self.pos[0] -95, self.pos[1] + 153)
+        self.shad_pos, self.shad_sz = (self.pos[0] -95, self.pos[1] + 153), (180, 40)
+        self.shadow = pg.Surface(self.shad_sz, pg.SRCALPHA)
         self.shadow_on_follow = False
         pg.draw.ellipse(self.shadow, (0, 0, 0, 128), self.shadow.get_rect())
         
@@ -1104,7 +1108,7 @@ class Character:
                                       kwargs.get('effect_speed', 500), 1, kwargs.get('effect_acclerate', 100), kwargs.get('effect_width_rate', 50), dist, False] # spd, w_rate, spd_arg, w_rate_arg, origin_dist, done
             case 'strengthen': #Shield/Buff
                 self.on_strengthen = True
-                ###
+                self.partical_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
             case 'ultimate': #Kill
                 self.on_ultimate_action = True
                 self.shadow_on_follow = False
@@ -1127,7 +1131,7 @@ class Character:
                 # self.on_die = True
                 ###
 
-    def handle_sprite_index(self):
+    def handle_sprite_index(self, deltaTime: float):
         dist_x, dist_y = self.target_pos[0] - self.pos[0], self.target_pos[1] - self.pos[1]
         dist = (dist_x ** 2 + dist_y ** 2) ** 0.5
         on_animate = False
@@ -1149,10 +1153,10 @@ class Character:
                             'width': randint(8, 16), 'width_shift_rate': -50,
                             })
                     
-                    self.partical_args[0] = (self.partical_args[0][0] + self.partical_args[3][0] * self.deltaTime * self.partical_args[4],
-                                             self.partical_args[0][1] + self.partical_args[3][1] * self.deltaTime * self.partical_args[4])
-                    self.partical_args[4] += self.partical_args[6] * self.deltaTime
-                    self.partical_args[5] += self.partical_args[7] * self.deltaTime
+                    self.partical_args[0] = (self.partical_args[0][0] + self.partical_args[3][0] * deltaTime * self.partical_args[4],
+                                             self.partical_args[0][1] + self.partical_args[3][1] * deltaTime * self.partical_args[4])
+                    self.partical_args[4] += self.partical_args[6] * deltaTime
+                    self.partical_args[5] += self.partical_args[7] * deltaTime
                     if self.partical_args[7] > 0 and abs(dist_end - self.partical_args[-2] / 2) < dist_thres: self.partical_args[7] *= -1
                     if self.partical_args[3][0] > 0: self.partical_args[-1] = True if self.partical_args[0][0] >= self.partical_args[2][0] else False
                     elif self.partical_args[3][0] < 0: self.partical_args[-1] = True if self.partical_args[0][0] <= self.partical_args[2][0] else False
@@ -1162,19 +1166,28 @@ class Character:
                 self.target_pos = self.base_pos
             else:
                 self.sprite_index = 0
-                # self.shadow_pos = (self.pos[0] -95, self.shadow_pos[1])
-                self.pos = (self.pos[0] + 1000 * self.deltaTime * (-1 if self.flipx else 1), self.pos[1])
+                # self.shad_pos = (self.pos[0] -95, self.shad_pos[1])
+                self.pos = (self.pos[0] + 1000 * deltaTime * (-1 if self.flipx else 1), self.pos[1])
 
         elif self.on_strengthen:
             on_animate = True
-            pass
+            self.sprite_index = self.sprite_index + 2.5 * deltaTime if self.sprite_index + 2.5 * deltaTime < 3 else 0
+            for p in ellipse_outline_points(self.partical_args[1], self.partical_args[2]):
+                if randint(0, 1) and p[1] > self.partical_args[2]:
+                    self.particleSys.create({'type': 'square', 'position': (self.shad_pos[0] + p[0], self.shad_pos[1] + p[1]), 
+                                             'position_shift_rate': (randint(-10, 10), randint(-400, -100)), 'lifeTime': 1,
+                                             'color': choices([(220, 220, 220, 220), (214, 214, 214, 214), (208, 208, 208, 208)])[0],
+                                             'alpha_shift_rate': randint(-150, -100), 'width': randint(8, 16), 'width_shift_rate': -50,
+                                             })
+            if self.partical_args[0] > 0.3: self.on_strengthen = False
+            else: self.partical_args[0] += deltaTime
 
         elif self.on_ultimate_action:
             on_animate = True
             if dist > 20: # On moving
                 self.sprite_index = 2
-                self.pos[0] + (dist_x * self.deltaTime * 500 / dist)
-                self.pos = (self.pos[0] + (dist_x * self.deltaTime * 1400 / dist), self.pos[1] + (dist_y * self.deltaTime * 1400 / dist))
+                self.pos[0] + (dist_x * deltaTime * 500 / dist)
+                self.pos = (self.pos[0] + (dist_x * deltaTime * 1400 / dist), self.pos[1] + (dist_y * deltaTime * 1400 / dist))
                 for _ in range(randint(5, 10)):
                     for x_shft in [-30, 30]:
                         self.particleSys.create({
@@ -1184,7 +1197,7 @@ class Character:
                               'alpha_shift_rate': randint(-40, -20),
                               'width': randint(6, 10), 'width_shift_rate': -50}) 
             elif self.partical_args[0] <= self.partical_args[1]: # Play Animation & Effect
-                self.sprite_index += (14 * self.deltaTime) if self.sprite_index + 14 * self.deltaTime < self.sprite_dim[0] * self.sprite_dim[1] else 0
+                self.sprite_index += (14 * deltaTime) if self.sprite_index + 14 * deltaTime < self.sprite_dim[0] * self.sprite_dim[1] else 0
                 for _ in range(6):
                     angle = self.partical_args[0] if not self.flipx else -(180 + self.partical_args[0])
                     for _ in range(randint(10, 20)):
@@ -1199,12 +1212,12 @@ class Character:
                                   'alpha_shift_rate': randint(-100, -20),
                                   'width': randint(8, 16), 'width_shift_rate': -50,
                                   })
-                    self.partical_args[0] += 100 * self.deltaTime
+                    self.partical_args[0] += 100 * deltaTime
                     if self.partical_args[2][1] > 0:
-                        if self.partical_args[2][0] + 8 * self.deltaTime >= 10: self.partical_args[2][1] *= -1
-                        else: self.partical_args[2][0] += 8 * self.deltaTime
-                    else: self.partical_args[2][0] = self.partical_args[2][0] - 8 * self.deltaTime if self.partical_args[2][0] - 8 * self.deltaTime >= 1 else 1
-                    self.partical_args[3] = self.partical_args[3] - 50 * self.deltaTime if self.partical_args[3] - 50 * self.deltaTime >= 1 else 1
+                        if self.partical_args[2][0] + 8 * deltaTime >= 10: self.partical_args[2][1] *= -1
+                        else: self.partical_args[2][0] += 8 * deltaTime
+                    else: self.partical_args[2][0] = self.partical_args[2][0] - 8 * deltaTime if self.partical_args[2][0] - 8 * deltaTime >= 1 else 1
+                    self.partical_args[3] = self.partical_args[3] - 50 * deltaTime if self.partical_args[3] - 50 * deltaTime >= 1 else 1
             else: # Trigger hold back
                 self.eventSys.trigger_event('BattleScene_ShakeScreen')
                 self.on_ultimate_action = False
@@ -1217,7 +1230,7 @@ class Character:
 
         elif self.on_hurt:
             on_animate
-            if self.sprite_index + 25 * self.deltaTime < 9: self.sprite_index += 25 * self.deltaTime
+            if self.sprite_index + 25 * deltaTime < 9: self.sprite_index += 25 * deltaTime
             else: self.on_hurt = False
         
         elif self.on_die:
@@ -1225,21 +1238,21 @@ class Character:
       
         else: # Default
             if (dist_x ** 2 + dist_y ** 2) ** 0.5 > 10: # Move back
-                self.pos = (self.pos[0] + (dist_x * self.deltaTime * 1200 / dist), self.pos[1] + (dist_y * self.deltaTime * 1200 / dist))
+                self.pos = (self.pos[0] + (dist_x * deltaTime * 1200 / dist), self.pos[1] + (dist_y * deltaTime * 1200 / dist))
                 if bool(dist_x > 0 and self.pos[0] > self.target_pos[0]) or bool(dist_x < 0 and self.pos[0] < self.pos[0]): self.pos = self.target_pos
             else: # Idle
                 self.flipx = False
                 self.statusBar_hide = False
                 self.pos = self.target_pos
-            self.shadow_pos = (self.pos[0] -95, self.shadow_pos[1])
-            self.sprite_index = self.sprite_index + 2.5 * self.deltaTime if self.sprite_index + 2.5 * self.deltaTime < 3 else 0
+            self.shad_pos = (self.pos[0] -95, self.shad_pos[1])
+            self.sprite_index = self.sprite_index + 2.5 * deltaTime if self.sprite_index + 2.5 * deltaTime < 3 else 0
 
         return on_animate
   
     def draw(self, screen: pg.surface):
         surf = self.sprite[int(self.sprite_index)] if not self.flipx else pg.transform.flip(self.sprite[int(self.sprite_index)], True, False)
         if self.pos == self.target_pos or self.shadow_on_follow:
-            screen.blit(self.shadow, self.shadow_pos)
+            screen.blit(self.shadow, self.shad_pos)
         screen.blit(surf, surf.get_rect(center=self.pos))
         if not self.statusBar_hide: self.statusBar.draw(screen)
 
@@ -1253,7 +1266,7 @@ class EnemyParty:
         self.enemy_pos = [(1100, 580), (1360, 590), (1620, 600)]
         self.deltaTime = 0
     
-    def set_enemy(self, index: int, position_index: int, eventSystem = None):
+    def set_enemy(self, index: int, position_index: int, particleSystem = None, eventSystem = None):
         source = pg.image.load(self.src_path).convert_alpha()
         sprite = []
         for row in range(index * 2, index * 2 + 2):
@@ -1267,7 +1280,7 @@ class EnemyParty:
               0: ((0, 0), (0, 0), (-84, 120), (-120, 0), (-20, -25)),
         }
         self.enemies[self.enemy_id] = self.Enemy(self.enemy_id, sprite, (self.enemy_pos[position_index][0], self.enemy_pos[position_index][1]),
-                                                 inital_status[index], position_shift[index], eventSystem)
+                                                 inital_status[index], position_shift[index], particleSystem, eventSystem)
         self.enemy_id += 1
         del source; gc.collect()
         
@@ -1276,7 +1289,7 @@ class EnemyParty:
             self.enemies[enemy_id].draw(screen, self.deltaTime)
   
     class Enemy:
-        def __init__(self, id_num: int, sprite: list, position: tuple[float, float], status: tuple, shift:tuple, eventSystem = None) -> None:
+        def __init__(self, id_num: int, sprite: list, position: tuple[float, float], status: tuple, shift:tuple, particleSystem = None, eventSystem = None) -> None:
             self.id = id_num
             self.sprite = sprite
             self.sprite_sz = sprite[0].get_size()
@@ -1284,10 +1297,11 @@ class EnemyParty:
             self.sprite_rate = uniform(3.5, 4)
             self.flipx = False
             self.pos = (position[0] + shift[0][0], position[1] + shift[0][1])
-            self.shadow = pg.Surface((160 + shift[1][0], 40 + shift[1][1]), pg.SRCALPHA)
-            self.shadow_shift = shift[2]
+            self.shad_sz, self.shad_pos = (160 + shift[1][0], 40 + shift[1][1]), (self.pos[0] + shift[2][0], self.pos[1] + shift[2][1])
+            self.shadow = pg.Surface(self.shad_sz, pg.SRCALPHA)
             pg.draw.ellipse(self.shadow, (0, 0, 0, 128), self.shadow.get_rect())
-            self.eventSys = eventSystem
+            self.partical_args = []
+            self.particleSys, self.eventSys = particleSystem, eventSystem
             
             # Status
             self.Hp = status[0]
@@ -1298,11 +1312,13 @@ class EnemyParty:
             self.eventSys.register_event_handler(f'enemy_{id_num}_action', self.trigger_action)
             
         def trigger_action(self, kwargs: dict):
+            self.partical_args = []
             match kwargs['type']:
                 case 'single':
                     self.on_single = True
                 case 'strengthen':
                     self.on_strengthen = True
+                    self.partical_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
                 case 'damaged':
                     # if damaged:
                     self.on_hurt = True
@@ -1320,7 +1336,16 @@ class EnemyParty:
             if self.on_single:
                 pass
             elif self.on_strengthen:
-                pass
+                self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
+                for p in ellipse_outline_points(self.partical_args[1], self.partical_args[2]):
+                    if randint(0, 1) and p[1] > self.partical_args[2]:
+                        self.particleSys.create({'type': 'square', 'position': (self.shad_pos[0] + p[0], self.shad_pos[1] + p[1]), 
+                                                 'position_shift_rate': (randint(-10, 10), randint(-400, -100)), 'lifeTime': 1,
+                                                 'color': choices([(204, 111, 228, 220), (228, 111, 220, 220), (228, 111, 138, 220)])[0],
+                                                 'alpha_shift_rate': randint(-150, -100), 'width': randint(8, 16), 'width_shift_rate': -50,
+                                                 })
+                if self.partical_args[0] > 0.3: self.on_strengthen = False
+                else: self.partical_args[0] += deltaTime
             elif self.on_hurt:
                 if self.sprite_index + 28 * deltaTime < 6: self.sprite_index += 28 * deltaTime
                 else: self.on_hurt = False
@@ -1328,7 +1353,7 @@ class EnemyParty:
                 pass
             else: self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
             
-            screen.blit(self.shadow, (self.pos[0] + self.shadow_shift[0], self.pos[1] + self.shadow_shift[1]))
+            screen.blit(self.shadow, self.shad_pos)
             screen.blit(enemy_surf, enemy_surf.get_rect(center=self.pos))
             self.statusBar.draw(screen)
 

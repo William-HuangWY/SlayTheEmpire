@@ -55,9 +55,9 @@ class BattleScene:
         
         # Enemy
         self.enemy_party = EnemyParty(source_path=self.paths['Monsters'])
-        self.enemy_party.set_enemy(index=0, position_index=0, eventSystem=self.eventSys)
-        self.enemy_party.set_enemy(index=0, position_index=1, eventSystem=self.eventSys)
-        self.enemy_party.set_enemy(index=0, position_index=2, eventSystem=self.eventSys)
+        self.enemy_party.set_enemy(index=0, position_index=0, particleSystem=self.particleSys, eventSystem=self.eventSys)
+        self.enemy_party.set_enemy(index=0, position_index=1, particleSystem=self.particleSys, eventSystem=self.eventSys)
+        self.enemy_party.set_enemy(index=0, position_index=2, particleSystem=self.particleSys, eventSystem=self.eventSys)
         
         # Deck
         self.deck = Deck(self.paths[f'Deck{self.character_index}'], self.paths[f'Deck{self.character_index}_Icons'], self.character_index,
@@ -180,7 +180,7 @@ class BattleScene:
         self.alpha -= deltaTime * 300
         self.alpha = self.alpha if self.alpha >= 0 else 0 
         self.menu.attr['deltaTime'] = deltaTime
-        self.character.deltaTime = self.enemy_party.deltaTime = deltaTime
+        self.enemy_party.deltaTime = deltaTime
         
         # Handle Input
         if input[1] is not None:
@@ -199,6 +199,8 @@ class BattleScene:
         #                                       effect_pos1=(center[0] - (way * length // 2), center[1] + randint(0, length * 3 // 4)),
         #                                       effect_pos2=(center[0] + (way * length // 2), center[1] - randint(0, length * 3 // 4)))
         if input[0] == 1:
+            # self.eventSys.trigger_event('enemy_0_action', type='strengthen')
+            self.eventSys.trigger_event('character_action', type='strengthen')
             #'''
             for _ in range(randint(15, 25)):
                 self.particleSys.create({
@@ -227,7 +229,7 @@ class BattleScene:
             '''
         
         # Character Sprite index
-        on_animate = self.character.handle_sprite_index()
+        on_animate = self.character.handle_sprite_index(deltaTime)
         if on_animate: input = (-1, input[1]) # release cursor focus
 
         # Scene Effect
