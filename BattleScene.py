@@ -199,8 +199,8 @@ class BattleScene:
         #                                       effect_pos1=(center[0] - (way * length // 2), center[1] + randint(0, length * 3 // 4)),
         #                                       effect_pos2=(center[0] + (way * length // 2), center[1] - randint(0, length * 3 // 4)))
         if input[0] == 1:
-            # self.eventSys.trigger_event('enemy_0_action', type='strengthen')
-            self.eventSys.trigger_event('character_action', type='strengthen')
+            # self.eventSys.trigger_event('enemy_0_action', type='single')
+            # self.eventSys.trigger_event('character_action', type='strengthen')
             #'''
             for _ in range(randint(15, 25)):
                 self.particleSys.create({

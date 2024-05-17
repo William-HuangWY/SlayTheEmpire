@@ -1101,12 +1101,12 @@ class Character:
             case 'single': #Attack/Debuff
                 self.on_single_action = True
                 self.shadow_on_follow = True
-                self.target_pos = (self.target_pos[0] + kwargs['motion_dis'], self.target_pos[1])
-                self.flipx = False if kwargs['motion_dis'] > 0 else True
+                self.target_pos = (self.target_pos[0] + kwargs.get('motion_dis', 100), self.target_pos[1])
+                self.flipx = False if kwargs.get('motion_dis', 100) > 0 else True
                 dx1, dy1 = kwargs['effect_pos1']; dx2, dy2 = kwargs['effect_pos2']; dist = ((dx2 - dx1) ** 2 + (dy2 - dy1) ** 2) ** 0.5
                 self.partical_args = [(dx1, dy1), ((dx1 + dx2) / 2, (dy1 + dy2) / 2), (dx2, dy2), ((dx2 - dx1) / dist, (dy2 - dy1) / dist), # pos1, mid, pos2, vector
                                       kwargs.get('effect_speed', 500), 1, kwargs.get('effect_acclerate', 100), kwargs.get('effect_width_rate', 50), dist, False] # spd, w_rate, spd_arg, w_rate_arg, origin_dist, done
-            case 'strengthen': #Shield/Buff
+            case 'strengthen': #Buff
                 self.on_strengthen = True
                 self.partical_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
             case 'ultimate': #Kill
@@ -1177,9 +1177,11 @@ class Character:
                     self.particleSys.create({'type': 'square', 'position': (self.shad_pos[0] + p[0], self.shad_pos[1] + p[1]), 
                                              'position_shift_rate': (randint(-10, 10), randint(-400, -100)), 'lifeTime': 1,
                                              'color': choices([(220, 220, 220, 220), (214, 214, 214, 214), (208, 208, 208, 208)])[0],
+                                            #  'color': choices([(196, 240, 220, 200), (204, 255, 204, 200), (154, 255, 153, 200)])[0],
+                                            #  'color': choices([(220, 220, 220, 220), (214, 214, 214, 214), (208, 208, 208, 208)])[0],
                                              'alpha_shift_rate': randint(-150, -100), 'width': randint(8, 16), 'width_shift_rate': -50,
                                              })
-            if self.partical_args[0] > 0.3: self.on_strengthen = False
+            if self.partical_args[0] > 0.25: self.on_strengthen = False
             else: self.partical_args[0] += deltaTime
 
         elif self.on_ultimate_action:
@@ -1296,8 +1298,8 @@ class EnemyParty:
             self.sprite_index = randint(0, 2)
             self.sprite_rate = uniform(3.5, 4)
             self.flipx = False
-            self.pos = (position[0] + shift[0][0], position[1] + shift[0][1])
-            self.shad_sz, self.shad_pos = (160 + shift[1][0], 40 + shift[1][1]), (self.pos[0] + shift[2][0], self.pos[1] + shift[2][1])
+            self.pos = self.base_pos = self.target_pos = (position[0] + shift[0][0], position[1] + shift[0][1])
+            self.shad_sz, self.shad_pos, self.shad_shft = (160 + shift[1][0], 40 + shift[1][1]), (self.pos[0] + shift[2][0], self.pos[1] + shift[2][1]), shift[2]
             self.shadow = pg.Surface(self.shad_sz, pg.SRCALPHA)
             pg.draw.ellipse(self.shadow, (0, 0, 0, 128), self.shadow.get_rect())
             self.partical_args = []
@@ -1316,6 +1318,8 @@ class EnemyParty:
             match kwargs['type']:
                 case 'single':
                     self.on_single = True
+                    self.flipx = False if kwargs.get('motion_dis', -100) < 0 else True
+                    self.target_pos = (self.pos[0] + kwargs.get('motion_dis', -90), self.pos[1])
                 case 'strengthen':
                     self.on_strengthen = True
                     self.partical_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
@@ -1334,24 +1338,41 @@ class EnemyParty:
         def draw(self, screen: pg.surface, deltaTime: float):
             enemy_surf = self.sprite[int(self.sprite_index)] if not self.flipx else pg.transform.flip(self.sprite[int(self.sprite_index)], True, False)
             if self.on_single:
-                pass
+                self.sprite_index = 0
+                if self.target_pos != self.base_pos:
+                    self.pos = (self.pos[0] + 1000 * deltaTime * (-1 if not self.flipx else 1), self.pos[1])
+                    if bool(not self.flipx and self.pos[0] < self.target_pos[0]) or bool(self.flipx and self.pos[0] > self.target_pos[0]):
+                        self.target_pos = self.base_pos
+                else:
+                    dist_x = self.target_pos[0] - self.pos[0]
+                    self.pos = (self.pos[0] + deltaTime * 600, self.pos[1])
+                    if bool(dist_x > 0 and self.pos[0] > self.target_pos[0]) or bool(dist_x < 0 and self.pos[0] < self.pos[0]): self.pos = self.target_pos
+                    if self.pos == self.target_pos: self.on_single = False
+                    self.shad_pos = (self.pos[0] + self.shad_shft[0], self.pos[1] + self.shad_shft[1])
+                
             elif self.on_strengthen:
                 self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
                 for p in ellipse_outline_points(self.partical_args[1], self.partical_args[2]):
                     if randint(0, 1) and p[1] > self.partical_args[2]:
                         self.particleSys.create({'type': 'square', 'position': (self.shad_pos[0] + p[0], self.shad_pos[1] + p[1]), 
                                                  'position_shift_rate': (randint(-10, 10), randint(-400, -100)), 'lifeTime': 1,
-                                                 'color': choices([(204, 111, 228, 220), (228, 111, 220, 220), (228, 111, 138, 220)])[0],
+                                                 'color': choices([(245, 135, 135, 200), (255, 116, 116, 200), (255, 82, 82, 200)])[0],
+                                                #  'color': choices([(204, 111, 228, 220), (228, 111, 220, 220), (228, 111, 138, 220)])[0],
                                                  'alpha_shift_rate': randint(-150, -100), 'width': randint(8, 16), 'width_shift_rate': -50,
                                                  })
                 if self.partical_args[0] > 0.3: self.on_strengthen = False
                 else: self.partical_args[0] += deltaTime
+                
             elif self.on_hurt:
                 if self.sprite_index + 28 * deltaTime < 6: self.sprite_index += 28 * deltaTime
                 else: self.on_hurt = False
+                
             elif self.on_die:
                 pass
-            else: self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
+            
+            else: # Default
+                self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
+                self.flipx = False
             
             screen.blit(self.shadow, self.shad_pos)
             screen.blit(enemy_surf, enemy_surf.get_rect(center=self.pos))
