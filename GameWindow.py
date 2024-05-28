@@ -53,7 +53,9 @@ class GameWindow:
     
     def switch_scene(self, kwargs: dict):
         self.scene = 'Transition'
-        if 'Transition' in self.scenes: del self.scenes['Transition']; gc.collect()
+        if self.scene in self.scenes and self.scenes[self.scene] is not None: 
+            self.scenes[self.scene].distroy()
+            del self.scenes[self.scene]; gc.collect()
         self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 2),
                                                  bg_index=pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS'])['Level'][0])
 
@@ -68,7 +70,9 @@ class GameWindow:
     def generate_room_scene(self, kwargs: dict):
         print('GameWindow - generate_room_scene:', kwargs)
         # {'room_index': ?, 'pivot_index': 0, 'event index': ''}
-        if 'Room' in self.scenes: del self.scenes['Room']; gc.collect()
+        if 'Room' in self.scenes and self.scenes['Room'] is not None: 
+            self.scenes['Room'].destroy()
+            del self.scenes['Room']; gc.collect()
         
         match kwargs['room_index']:
             case 0: room_scene = None
@@ -97,9 +101,15 @@ class GameWindow:
         self.scene = 'Setting'
         
     def reload(self, kwargs: dict):
-        self.scenes = None
+        for scene in self.scenes:
+            if self.scenes[scene] is not None:
+                self.scenes[scene].destroy()
+            self.scenes[scene] = None
         del self.scenes; gc.collect()
+        
+        self.eventSystem.refresh()
         self.scenes = self.load_scenes(self.paths)
+        self.register_events()
         
     def load_scenes(self, paths):
         # room_names = { 0: ['Mob'], 1: ['Elite'], 2: ['Unknown'], 3: ['Treasure'],

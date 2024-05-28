@@ -29,12 +29,12 @@ class SettingScene:
         '''build all'''
         self.eventSys.trigger_event('set_mouse', visible=True, cursor_index=-1)
         match self.tp:
-            case 0: self.notmal_render()
+            case 0: self.normal_render()
             case 1: self.ingame_render()
             
         return True
 
-    def notmal_render(self):
+    def normal_render(self):
         '''render all normal setting units'''
         if not self.masked:
             self.masked = True
@@ -59,3 +59,6 @@ class SettingScene:
             
         self.close_btn.draw(self.screen, state='enable')
         self.return_btn.draw(self.screen, state='enable')
+    
+    def destroy(self):
+        pass

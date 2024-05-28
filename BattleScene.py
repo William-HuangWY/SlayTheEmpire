@@ -35,22 +35,18 @@ class BattleScene:
         self.bg = pg.image.load(self.paths[bg_mapping[self.now_level]]).convert()
         self.bg_shft = repeat((0, 0))
 
-        # Icons
+        # Battle Status Icons
         self.battleIcons = []
         battleIcons = pg.image.load(self.paths['BattleIcons']).convert_alpha()
         battleIcon_sz = (40, 45)
         for row in range(battleIcons.get_size()[1] // battleIcon_sz[1]):
             for col in range(battleIcons.get_size()[0] // battleIcon_sz[0]):
                 self.battleIcons.append(battleIcons.subsurface((col * battleIcon_sz[0], row * battleIcon_sz[1], battleIcon_sz[0], battleIcon_sz[1])))
-        
-        self.exhaustCardIcon = pg.image.load(self.paths['ExhaustCardIcon']).convert_alpha()
-        self.exhaustCardIcon_pos = (1820, 800)
-        self.exhaustCardIcon_hovered = False
-        
+
         # Character
         self.character_index = 1
-        self.character = Character(index=self.character_index, position=(440, 562), scr_paths=self.paths,
-                                   icons={'shield_icon': self.battleIcons[0],},
+        self.character = Character(index=self.character_index, position=(440, 562), status=[],
+                                   src_paths=self.paths, icons={'shield_icon': self.battleIcons[0],},
                                    particleSystem=self.particleSys, eventSystem=self.eventSys)
         
         # Enemy
@@ -63,16 +59,19 @@ class BattleScene:
         self.deck = Deck(self.paths[f'Deck{self.character_index}'], self.paths[f'Deck{self.character_index}_Icons'], self.character_index,
                          cards=None, eventSystem=self.eventSys)
         
-        # Energy Stone 
-        self.energeStone = []
+        # User Button Icons
+        self.exhaustCardIcon = pg.image.load(self.paths['ExhaustCardIcon']).convert_alpha()
+        self.exhaustCardIcon_pos = (1820, 800)
+        self.exhaustCardIcon_hovered = False
+        
+        self.energeStone = [] # Energe Stone
         energe_stones = pg.image.load(self.paths['EnergeStones']).convert_alpha()
         energe_stones_sz = (energe_stones.get_size()[0] // 4, energe_stones.get_size()[1] // 1)
         for i in range(4): self.energeStone.append(energe_stones.subsurface((energe_stones_sz[0] * i, 0, energe_stones_sz[0], energe_stones_sz[1])))
         self.energeStone = self.energeStone[self.character_index - 1]
         self.energeStone_pos = (30, 795)
         
-        # Card Pile
-        self.card_pile = []
+        self.card_pile = [] # Card Pile
         card_piles = pg.image.load(self.paths['CardPiles']).convert_alpha()
         card_pile_sz = (card_piles.get_size()[0] // 4, card_piles.get_size()[1] // 1)
         for i in range(4): self.card_pile.append(card_piles.subsurface((card_pile_sz[0] * i, 0, card_pile_sz[0], card_pile_sz[1])))
@@ -80,8 +79,7 @@ class BattleScene:
         self.card_pile_pos = (30, 885)
         self.card_pile_hovered = False
         
-        # DisCard Pile
-        self.discard_pile = []
+        self.discard_pile = [] # DisCard Pile
         discard_piles = pg.image.load(self.paths['DiscardPiles']).convert_alpha()
         discard_pile_sz = (discard_piles.get_size()[0] // 4, discard_piles.get_size()[1] // 1)
         for i in range(4): self.discard_pile.append(discard_piles.subsurface((discard_pile_sz[0] * i, 0, discard_pile_sz[0], discard_pile_sz[1])))
@@ -89,7 +87,7 @@ class BattleScene:
         self.discard_pile_pos = (1710, 915)
         self.discard_pile_hovered = False
         
-        # Ornamental Sprite ('src', (num: row, col), [init_pos: x, y])
+        # Ornamental Sprite ()'src', (num: row, col), [init_pos: x, y])
         sprite_mapping = {
             0: ['', (0, 0), [0, 0]],
             1: ['BatSprite', (1, 14), [800, 320]],
@@ -176,7 +174,7 @@ class BattleScene:
     
     def build(self, input, deltaTime):
         '''Build all''' 
-        # Transparency
+        # Transparency & DeltaTime sharing
         self.alpha -= deltaTime * 300
         self.alpha = self.alpha if self.alpha >= 0 else 0 
         self.menu.attr['deltaTime'] = deltaTime
@@ -191,7 +189,6 @@ class BattleScene:
                 self.discard_pile_hovered = True
             elif self.exhaustCardIcon.get_rect(topleft=(self.exhaustCardIcon_pos)).collidepoint(input[1]):
                 self.exhaustCardIcon_hovered = True
-        
         # if input[0] == 1:
         #     center, length, way = (1000, 600), 240, 1 if randint(0, 1) else -1
         #     if input[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
@@ -199,8 +196,11 @@ class BattleScene:
         #                                       effect_pos1=(center[0] - (way * length // 2), center[1] + randint(0, length * 3 // 4)),
         #                                       effect_pos2=(center[0] + (way * length // 2), center[1] - randint(0, length * 3 // 4)))
         if input[0] == 1:
-            # self.eventSys.trigger_event('enemy_0_action', type='single')
+            # if self.character.alive and not self.character.on_die:
+            #     self.eventSys.trigger_event('character_action', type='damaged', damage_value=10)
             # self.eventSys.trigger_event('character_action', type='strengthen')
+            # self.eventSys.trigger_event('enemy_0_action', type='single')
+            # self.eventSys.trigger_event('enemy_0_action', type='damaged', damage_value=10)
             #'''
             for _ in range(randint(15, 25)):
                 self.particleSys.create({
@@ -227,35 +227,38 @@ class BattleScene:
                     'width_shift_rate': -15,
                     })
             '''
-        
-        # Character Sprite index
-        on_animate = self.character.handle_sprite_index(deltaTime)
-        if on_animate: input = (-1, input[1]) # release cursor focus
 
         # Scene Effect
         self.handle_effect(input, deltaTime)
 
         # Render Scene Units
-        self.render()
-        
-        # Render Particle
-        self.particleSys.handle_particle(self.screen, deltaTime)
+        character_on_animate, character_on_die = self.character.handle_sprite_index(deltaTime) # handle character sprite index
+        if character_on_animate: input = (-1, None) # release cursor focus
+        self.render(character_on_die)
         
         # Build Deck
         on_drag = self.deck.build(self.screen, input, deltaTime)
         if on_drag: self.render_indicators()
 
+        # Render Particle
+        self.particleSys.handle_particle(self.screen, deltaTime)
+        
         # Overlay
         self.overlay.fill((0, 0, 0, self.alpha))
         self.screen.blit(self.overlay, (0, 0))
         
         return True
 
-    def render(self):
+    def render(self, red_ovelay:bool = False):
         '''render all units'''
         self.screen.fill((0, 0, 0, 255))
         self.screen.blit(self.bg, next(self.bg_shft))
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
+        
+        # Character & Enemy
+        self.enemy_party.render(self.screen)
+        if red_ovelay: self.screen.fill((165, 40, 40)) # red overlay
+        self.character.draw(self.screen)
         
         # Buttons
         self.screen.blit(self.energeStone, self.energeStone_pos)
@@ -280,10 +283,6 @@ class BattleScene:
                     'width_shift_rate': -8,
                     })
         
-        # Character & Enemy
-        self.enemy_party.render(self.screen)
-        self.character.draw(self.screen)
-        
         # temp_rect = pg.Rect(800, 400, 480, 480)
         # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
         
@@ -302,3 +301,8 @@ class BattleScene:
         
         self.screen.blit(sep_line, (0, line_y))
         self.screen.blit(sep_mask, (0, line_y + line_wide))
+
+    def destroy(self):
+        self.eventSys.cancel_event_handler(event_type='BattleScene_ShakeScreen')
+        self.eventSys.cancel_event_handler(event_type='character_action')
+        pass

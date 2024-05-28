@@ -193,3 +193,6 @@ class MapScene:
         
         # Draw Menu
         self.menu.draw(self.screen)
+        
+    def destroy(self):
+        pass

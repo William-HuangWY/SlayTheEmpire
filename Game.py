@@ -11,7 +11,7 @@ version = '0.0.0'
 gameDataFolder = 'Assets'
 sourceGraphFolder = 'Graph'
 directory = getcwd()
-dire5ctory = directory if exists(join(directory, gameDataFolder)) else ''
+directory = directory if exists(join(directory, gameDataFolder)) else ''
 
 GameStatus_tb = 'GAMESTATUS'
 Gamebuildin_tb = 'GAMEBUILDIN'
@@ -76,7 +76,7 @@ if __name__ == '__main__':
     status_columns = ['Step', 'Level', 'Enter', 'Hp', 'Money', 'Cards', 'Potions', 'Equipment', 'Fragments', 'Map']
     GamePaths[GameStatus_tb], existed = OpenTb(GameStatus_tb, status_columns)
     if not existed:
-        default_status = ['-1', '1', '-1,-1,', '-1', '0', '', '', '', '', '']
+        default_status = ['-1', '1', '-1,-1,', '-1,', '0', '', '', '', '', '']
         GamePaths[GameStatus_tb].execute(f"INSERT INTO {GameStatus_tb} ({', '.join(status_columns)}) VALUES ({', '.join(['?' for _ in default_status])});", list(default_status))
         GamePaths[GameStatus_tb].commit()
         

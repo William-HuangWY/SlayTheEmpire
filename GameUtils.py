@@ -19,19 +19,27 @@ def draw_dashed_line(screen: pg.surface, p1: tuple[float, float], p2: tuple[floa
              x += dx * interval[0]; y += dy * interval[0]
         else: x += dx * interval[1]; y += dy * interval[1]
 
-def outline_surface(surface: pg.Surface, color: tuple, width:int = 4, only_outline:bool = True):
+def outline_surface(surface: pg.Surface, color: tuple, fill:bool = False, only_outline:bool = True, width:int = 4):
     '''Target on opaque pixels of the surface'''
     sz_x, sz_y = surface.get_size()
     surf = pg.Surface((sz_x, sz_y), pg.SRCALPHA) if only_outline else surface.copy()
     mask = pg.mask.from_surface(surface, 0)
-    for pos in mask.outline():
-        x_way, y_way = 1 if pos[0] >= sz_x // 2 else -1, 1 if pos[1] >= sz_y // 2 else -1
-        for x_shft in range(0, width * x_way, x_way):
-            for y_shft in range(0, width * y_way, y_way):
-                surf.set_at((pos[0] + x_shft, pos[1] + y_shft), color)
+    
+    if fill:
+        for x in range(surface.get_width()):
+            for y in range(surface.get_height()):
+                if mask.get_at((x, y)):
+                    surf.set_at((x, y), color)
+    else:
+        for pos in mask.outline():
+            x_way, y_way = 1 if pos[0] >= sz_x // 2 else -1, 1 if pos[1] >= sz_y // 2 else -1
+            for x_shft in range(0, width * x_way, x_way):
+                for y_shft in range(0, width * y_way, y_way):
+                    surf.set_at((pos[0] + x_shft, pos[1] + y_shft), color)
     return surf
 
 def ellipse_outline_points(x_axis: int, y_axis: int): # Semi-horizontal axis, Semi-vertical axis
+    '''Return outline pixel positions of an ellipse'''
     temp_surf = pg.Surface((x_axis * 2, y_axis * 2), pg.SRCALPHA)
     pg.draw.ellipse(temp_surf, (255, 255, 255), temp_surf.get_rect())
     return pg.mask.from_surface(temp_surf, 0).outline()
@@ -557,7 +565,23 @@ class UI:
                       [1, 0, 1, 0, 1],
                       [1, 1, 0, 0, 1],
                       [1, 0, 0, 0, 1],
-                      [0, 1, 1, 1, 0]],                 
+                      [0, 1, 1, 1, 0]],
+                
+                '+': [[0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0],
+                      [0, 0, 1, 0, 0],
+                      [0, 1, 1, 1, 0],
+                      [0, 0, 1, 0, 0],
+                      [0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0]],
+                
+                '-': [[0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0],
+                      [0, 1, 1, 1, 0],
+                      [0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0]],  
 
                 '?': [[0, 1, 1, 1, 0],
                       [1, 0, 0, 0, 1],
@@ -912,7 +936,8 @@ class StatusBar:
         # Text
         text = f'{self.health_point}/{self.max_health}'; text_sz = (15 * len(text), 16)
         text_mid = (text_mid[0] - text_sz[0] // 2, text_mid[1] - text_sz[1] // 2 - 2)
-        UI.Text(text, (text_mid[0] + 3, text_mid[1] + 2), text_sz, fg=(0, 0, 0)).draw(self.surf)
+        text_shad_shft = (-2, 2) if self.is_character else (2, 2)
+        UI.Text(text, (text_mid[0] + text_shad_shft[0], text_mid[1] + text_shad_shft[1]), text_sz, fg=(0, 0, 0)).draw(self.surf)
         UI.Text(text, text_mid, text_sz, fg=(255, 255, 255)).draw(self.surf)
         
          # Buff
@@ -920,13 +945,17 @@ class StatusBar:
             # ...
             pass
     
-    def update_surface(self, hp_pt: int, shd_pt: int, uniq_pt: int = 0):
-        if hp_pt != self.health_point or shd_pt != self.shield_point or uniq_pt != self.uniq_point:
-            self.health_point, self.shield_point, self.uniq_point = hp_pt, shd_pt, uniq_pt
-            self.draw_background(self.bg_color, self.sz[0], self.sz[1], self.is_character)
-            self.draw_rects(self.outline_color[0 if shd_pt == 0 else 1], self.health_color[0 if shd_pt == 0 else 1], self.sz[0], self.sz[1], self.is_character)
-            self.draw_icons(self.sz[0], self.sz[1],text_mid=(self.line_width * 2 + self.padx + (self.sz[0] - (self.line_width * 4 + self.padx)) // 2 - 1,
-                                                             self.line_width * 3 + self.pady // 2))
+    def update_surface(self, hp_pt:int = None, shd_pt:int = None, uniq_pt:int = None):
+        hp_pt = hp_pt if hp_pt is not None else self.health_point
+        shd_pt = shd_pt if shd_pt is not None else self.shield_point
+        uniq_pt = uniq_pt if uniq_pt is not None else self.uniq_point
+        self.health_point, self.shield_point, self.uniq_point = hp_pt, shd_pt, uniq_pt
+        
+        self.surf.fill((0, 0, 0, 0)) # claer last draw
+        self.draw_background(self.bg_color, self.sz[0], self.sz[1], self.is_character)
+        self.draw_rects(self.outline_color[0 if shd_pt == 0 else 1], self.health_color[0 if shd_pt == 0 else 1], self.sz[0], self.sz[1], self.is_character)
+        self.draw_icons(self.sz[0], self.sz[1],text_mid=(self.line_width * 2 + self.padx + (self.sz[0] - (self.line_width * 4 + self.padx)) // 2 - 1,
+                                                            self.line_width * 3 + self.pady // 2))
         
     def draw(self, screen: pg.surface):
         screen.blit(self.surf, self.place)
@@ -1052,14 +1081,16 @@ class Deck:
             return self.drag
 
 class Character:
-    def __init__(self, index: int, position: tuple[int, int], scr_paths: list, icons:dict = None, particleSystem = None, eventSystem = None) -> None:
+    def __init__(self, index: int, position: tuple[int, int], status: list,
+                 src_paths: list, icons:dict = None, particleSystem = None, eventSystem = None) -> None:
+        self.search_index = index
         self.sprite_dim = {
               1: [3, 3],
               2: [0, 0],
               3: [0, 0],
               4: [0, 0],
-            }[index]
-        sprite = pg.image.load(scr_paths[f'Character{index}']).convert_alpha()
+            }[self.search_index]
+        sprite = pg.image.load(src_paths[f'Character{self.search_index}']).convert_alpha()
         self.sprite_sz = (sprite.get_size()[0] // self.sprite_dim[1], sprite.get_size()[1] // self.sprite_dim[0])
         self.sprite = []
         self.sprite_index = 0
@@ -1068,22 +1099,25 @@ class Character:
                 self.sprite.append(sprite.subsurface((col * self.sprite_sz[0], row * self.sprite_sz[1], self.sprite_sz[0], self.sprite_sz[1])))
         
         self.flipx = False
+        self.fill_surf = outline_surface(self.sprite[self.sprite_index], (255, 255, 255, 255), fill=True)
         self.pos, self.base_pos, self.target_pos = position, position, position
         
         self.shad_pos, self.shad_sz = (self.pos[0] -95, self.pos[1] + 153), (180, 40)
         self.shadow = pg.Surface(self.shad_sz, pg.SRCALPHA)
         self.shadow_on_follow = False
         pg.draw.ellipse(self.shadow, (0, 0, 0, 128), self.shadow.get_rect())
-        
-        # Status
-        self.health = {
-              1: [84, 84],
-              2: [0, 0],
-              3: [0, 0],
-              4: [0, 0],
-              }[index]
+                
+        # Status (should load from db)
+        self.alive = True
+        # ... = status
+        health = {
+            1: [84, 84],
+            2: [0, 0],
+            3: [0, 0],
+            4: [0, 0],
+            }[self.search_index]
         statusBar_size = (300, 45)
-        self.statusBar = StatusBar(self.health, (statusBar_size[0], statusBar_size[1]), 
+        self.statusBar = StatusBar(health, (statusBar_size[0], statusBar_size[1]), 
                                    (self.pos[0] - statusBar_size[0] // 2, self.pos[1] - self.sprite_sz[1] // 2 - statusBar_size[1] * 2),
                                    is_character=True, shield_icon=icons.get('shield_icon', None))
         self.statusBar_hide = False
@@ -1120,23 +1154,51 @@ class Character:
                 self.on_party_action = True
                 ###
             case 'damaged': #DamageTaken/DamageBlocked
-                # if damaged:
-                self.on_hurt = True
-                self.sprite_index = 6
+                damage_value = abs(kwargs.get('damage_value', 0))
+                kwargs['damage_value'] = damage_value - (self.statusBar.shield_point if self.statusBar.shield_point <= damage_value else damage_value)
+                self.statusBar.shield_point -= (damage_value if damage_value <= self.statusBar.shield_point else self.statusBar.shield_point)
+                self.statusBar.health_point -= (kwargs['damage_value'] if kwargs['damage_value'] <= self.statusBar.health_point else self.statusBar.health_point)
                 
-                # elif blocked:
-                ###
-                
-                # if (hp - damage) <= 0:
-                # self.on_die = True
-                ###
+                if self.statusBar.health_point <= 0: # die
+                    self.on_die = True
+                    self.partical_args = [0, *self.fill_surf.get_size()]
+                elif kwargs['damage_value'] > 0: # hurt 
+                    self.on_hurt = True
+                    self.sprite_index = 6
+                else: pass # blocked
+
+        self.statusBar.update_surface()
 
     def handle_sprite_index(self, deltaTime: float):
         dist_x, dist_y = self.target_pos[0] - self.pos[0], self.target_pos[1] - self.pos[1]
         dist = (dist_x ** 2 + dist_y ** 2) ** 0.5
         on_animate = False
         
-        if self.on_single_action:
+        if not self.alive:
+            on_animate = True
+            pass
+        
+        elif self.on_die:
+            on_animate = True
+            self.sprite_index = 0
+            shift_rate = 1 / 2.5
+            if self.partical_args[0] + self.partical_args[2] * shift_rate * deltaTime < self.partical_args[2]:
+                for row in range(int(self.partical_args[0]), int(self.partical_args[0] + self.partical_args[2] * shift_rate * deltaTime)):
+                    for col in range(self.partical_args[1]):
+                        if self.fill_surf.get_at((col, row)) != (0, 0, 0, 0):
+                            self.fill_surf.set_at((col, row), (0, 0, 0, 0))
+                            if randint(0, 1): self.particleSys.create({'type': 'square', 
+                                                        'position': (col + self.pos[0] - self.sprite_sz[0] // 2, row + self.pos[1] - self.sprite_sz[1] // 2), 
+                                                        'position_shift_rate': (randint(-200, 0), randint(-10, 150)), 'lifeTime': 2,
+                                                        'color': (255, 255, 255, 200),
+                                                        'alpha_shift_rate': randint(-150, -100), 'width': randint(6, 12), 'width_shift_rate': -12,
+                                                        })
+                self.partical_args[0] += self.partical_args[2] * shift_rate * deltaTime
+            else:
+                self.on_die = False
+                self.alive = False
+        
+        elif self.on_single_action:
             on_animate = True
             if not self.partical_args[-1]: # Particals
                   for _ in range(randint(30, 60)):
@@ -1234,9 +1296,6 @@ class Character:
             on_animate
             if self.sprite_index + 25 * deltaTime < 9: self.sprite_index += 25 * deltaTime
             else: self.on_hurt = False
-        
-        elif self.on_die:
-            pass
       
         else: # Default
             if (dist_x ** 2 + dist_y ** 2) ** 0.5 > 10: # Move back
@@ -1249,14 +1308,18 @@ class Character:
             self.shad_pos = (self.pos[0] -95, self.shad_pos[1])
             self.sprite_index = self.sprite_index + 2.5 * deltaTime if self.sprite_index + 2.5 * deltaTime < 3 else 0
 
-        return on_animate
+        return on_animate, self.on_die
   
     def draw(self, screen: pg.surface):
-        surf = self.sprite[int(self.sprite_index)] if not self.flipx else pg.transform.flip(self.sprite[int(self.sprite_index)], True, False)
-        if self.pos == self.target_pos or self.shadow_on_follow:
-            screen.blit(self.shadow, self.shad_pos)
-        screen.blit(surf, surf.get_rect(center=self.pos))
-        if not self.statusBar_hide: self.statusBar.draw(screen)
+        if self.on_die:
+            screen.blit(self.fill_surf, self.fill_surf.get_rect(center=self.pos))
+        elif self.alive:
+            surf = self.sprite[int(self.sprite_index)] if not self.flipx else pg.transform.flip(self.sprite[int(self.sprite_index)], True, False)
+            if self.pos == self.target_pos or self.shadow_on_follow:
+                screen.blit(self.shadow, self.shad_pos)
+            screen.blit(surf, surf.get_rect(center=self.pos))
+            if not self.statusBar_hide: self.statusBar.draw(screen)
+        else: pass
 
 class EnemyParty:
     def __init__(self, source_path: str) -> None:
@@ -1284,11 +1347,27 @@ class EnemyParty:
         self.enemies[self.enemy_id] = self.Enemy(self.enemy_id, sprite, (self.enemy_pos[position_index][0], self.enemy_pos[position_index][1]),
                                                  inital_status[index], position_shift[index], particleSystem, eventSystem)
         self.enemy_id += 1
-        del source; gc.collect()
         
     def render(self, screen: pg.surface):
-        for enemy_id in self.enemies:
-            self.enemies[enemy_id].draw(screen, self.deltaTime)
+        clear_ids = []
+        for e_id in self.enemies:
+            if not self.enemies[e_id].draw(screen, self.deltaTime): # Not alive
+                print(f"Enemy-{e_id} die.")
+                clear_ids.append(e_id)
+        for ce_id in clear_ids:
+            self.clear_usage(enemy_id=ce_id)
+            
+    def clear_usage(self, enemy_id:int = None):
+        if enemy_id is not None:
+            if enemy_id in self.enemies:
+                self.enemies[enemy_id].eventSys.cancel_event_handler(event_type=f'enemy_{enemy_id}_action')
+                del self.enemies[enemy_id]
+        else:
+            for e_id in self.enemies:
+                self.enemies[e_id].eventSys.cancel_event_handler(event_type=f'enemy_{e_id}_action')
+                self.enemies[e_id] = None
+            del self.enemies
+            self.enemies = dict()
   
     class Enemy:
         def __init__(self, id_num: int, sprite: list, position: tuple[float, float], status: tuple, shift:tuple, particleSystem = None, eventSystem = None) -> None:
@@ -1306,9 +1385,10 @@ class EnemyParty:
             self.particleSys, self.eventSys = particleSystem, eventSystem
             
             # Status
-            self.Hp = status[0]
+            health = status[0]
+            self.alpha = 255 # A pointer for alive (max: 255)
             statusBar_size = (320 + shift[3][0], 45 + shift[3][1])
-            self.statusBar = StatusBar((self.Hp, self.Hp), statusBar_size, (self.pos[0] - statusBar_size[0] // 2 + shift[4][0], self.pos[1] - self.sprite_sz[1] // 2 + shift[4][1]),
+            self.statusBar = StatusBar((health, health), statusBar_size, (self.pos[0] - statusBar_size[0] // 2 + shift[4][0], self.pos[1] - self.sprite_sz[1] // 2 + shift[4][1]),
                                        colors={'shield_color': (74, 56, 74), 'health_color': (125, 26, 125), 'health_with_shield_color': (64, 0, 64)})
             self.on_single, self.on_strengthen, self.on_hurt, self.on_die = False, False, False, False
             self.eventSys.register_event_handler(f'enemy_{id_num}_action', self.trigger_action)
@@ -1316,7 +1396,7 @@ class EnemyParty:
         def trigger_action(self, kwargs: dict):
             self.partical_args = []
             match kwargs['type']:
-                case 'single':
+                case 'single': # KW: 'times'
                     self.on_single = True
                     self.flipx = False if kwargs.get('motion_dis', -100) < 0 else True
                     self.target_pos = (self.pos[0] + kwargs.get('motion_dis', -90), self.pos[1])
@@ -1324,20 +1404,31 @@ class EnemyParty:
                     self.on_strengthen = True
                     self.partical_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
                 case 'damaged':
-                    # if damaged:
-                    self.on_hurt = True
-                    self.sprite_index = 3
-                    
-                    # elif blocked:
-                    ###
-                
-                    # if (hp - damage) <= 0:
-                    # self.on_die = True
-                    ###
+                    damage_value = abs(kwargs.get('damage_value', 0))
+                    kwargs['damage_value'] = damage_value - (self.statusBar.shield_point if self.statusBar.shield_point <= damage_value else damage_value)
+                    self.statusBar.shield_point -= (damage_value if damage_value <= self.statusBar.shield_point else self.statusBar.shield_point)
+                    self.statusBar.health_point -= (kwargs['damage_value'] if kwargs['damage_value'] <= self.statusBar.health_point else self.statusBar.health_point)
+
+                    if self.statusBar.health_point <= 0: # die
+                        self.on_die = True
+                    elif kwargs['damage_value'] > 0: # hurt 
+                        self.on_hurt = True
+                        self.sprite_index = 3
+                    else: pass # blocked
+
+            self.statusBar.update_surface()
             
         def draw(self, screen: pg.surface, deltaTime: float):
             enemy_surf = self.sprite[int(self.sprite_index)] if not self.flipx else pg.transform.flip(self.sprite[int(self.sprite_index)], True, False)
-            if self.on_single:
+            if self.alpha != 255: 
+                enemy_surf.set_alpha(self.alpha)
+                self.shadow.set_alpha(int(128 * self.alpha / 255))
+            
+            if self.on_die:
+                self.pos = (self.base_pos[0] + randint(-2, 2), self.base_pos[1])
+                self.alpha = self.alpha - (200 * deltaTime if 200 * deltaTime <= self.alpha else self.alpha)
+            
+            elif self.on_single:
                 self.sprite_index = 0
                 if self.target_pos != self.base_pos:
                     self.pos = (self.pos[0] + 1000 * deltaTime * (-1 if not self.flipx else 1), self.pos[1])
@@ -1367,9 +1458,6 @@ class EnemyParty:
                 if self.sprite_index + 28 * deltaTime < 6: self.sprite_index += 28 * deltaTime
                 else: self.on_hurt = False
                 
-            elif self.on_die:
-                pass
-            
             else: # Default
                 self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
                 self.flipx = False
@@ -1377,6 +1465,7 @@ class EnemyParty:
             screen.blit(self.shadow, self.shad_pos)
             screen.blit(enemy_surf, enemy_surf.get_rect(center=self.pos))
             self.statusBar.draw(screen)
+            return self.alpha > 0
 
 class ParticleSystem:
     def __init__(self) -> None:

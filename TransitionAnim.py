@@ -76,3 +76,6 @@ class TransitionAnim:
         self.screen.blit(self.torch_blocks[int(self.torch_clip[0]) % 6], self.torch_pos) # torch light
         self.screen.blit(self.torch_blocks[int(self.torch_clip[0]  % 6 + 6)], self.torch_pos) # torch
         pg.draw.rect(self.screen, (136, 136, 136), pg.Rect(self.Bar_pos, self.Bar_sz)) # bar
+
+    def destroy(self):
+        pass
