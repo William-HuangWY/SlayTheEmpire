@@ -1098,7 +1098,7 @@ class Character:
             for col in range(self.sprite_dim[1]):
                 self.sprite.append(sprite.subsurface((col * self.sprite_sz[0], row * self.sprite_sz[1], self.sprite_sz[0], self.sprite_sz[1])))
         
-        self.flipx = False
+        self.flipx = self.flipx_base = False
         self.fill_surf = outline_surface(self.sprite[self.sprite_index], (255, 255, 255, 255), fill=True)
         self.pos, self.base_pos, self.target_pos = position, position, position
         
@@ -1135,8 +1135,8 @@ class Character:
             case 'single': #Attack/Debuff
                 self.on_single_action = True
                 self.shadow_on_follow = True
-                self.target_pos = (self.target_pos[0] + kwargs.get('motion_dis', 100), self.target_pos[1])
-                self.flipx = False if kwargs.get('motion_dis', 100) > 0 else True
+                self.target_pos = (self.target_pos[0] + kwargs.get('motion_dist', 100), self.target_pos[1])
+                self.flipx = False if kwargs.get('motion_dist', 100) > 0 else True
                 dx1, dy1 = kwargs['effect_pos1']; dx2, dy2 = kwargs['effect_pos2']; dist = ((dx2 - dx1) ** 2 + (dy2 - dy1) ** 2) ** 0.5
                 self.partical_args = [(dx1, dy1), ((dx1 + dx2) / 2, (dy1 + dy2) / 2), (dx2, dy2), ((dx2 - dx1) / dist, (dy2 - dy1) / dist), # pos1, mid, pos2, vector
                                       kwargs.get('effect_speed', 500), 1, kwargs.get('effect_acclerate', 100), kwargs.get('effect_width_rate', 50), dist, False] # spd, w_rate, spd_arg, w_rate_arg, origin_dist, done
@@ -1293,7 +1293,7 @@ class Character:
             pass
 
         elif self.on_hurt:
-            on_animate
+            on_animate = True
             if self.sprite_index + 25 * deltaTime < 9: self.sprite_index += 25 * deltaTime
             else: self.on_hurt = False
       
@@ -1302,7 +1302,7 @@ class Character:
                 self.pos = (self.pos[0] + (dist_x * deltaTime * 1200 / dist), self.pos[1] + (dist_y * deltaTime * 1200 / dist))
                 if bool(dist_x > 0 and self.pos[0] > self.target_pos[0]) or bool(dist_x < 0 and self.pos[0] < self.pos[0]): self.pos = self.target_pos
             else: # Idle
-                self.flipx = False
+                self.flipx = self.flipx_base
                 self.statusBar_hide = False
                 self.pos = self.target_pos
             self.shad_pos = (self.pos[0] -95, self.shad_pos[1])
@@ -1376,7 +1376,7 @@ class EnemyParty:
             self.sprite_sz = sprite[0].get_size()
             self.sprite_index = randint(0, 2)
             self.sprite_rate = uniform(3.5, 4)
-            self.flipx = False
+            self.flipx = self.flipx_base = False
             self.pos = self.base_pos = self.target_pos = (position[0] + shift[0][0], position[1] + shift[0][1])
             self.shad_sz, self.shad_pos, self.shad_shft = (160 + shift[1][0], 40 + shift[1][1]), (self.pos[0] + shift[2][0], self.pos[1] + shift[2][1]), shift[2]
             self.shadow = pg.Surface(self.shad_sz, pg.SRCALPHA)
@@ -1396,10 +1396,11 @@ class EnemyParty:
         def trigger_action(self, kwargs: dict):
             self.partical_args = []
             match kwargs['type']:
-                case 'single': # KW: 'times'
+                case 'single':
                     self.on_single = True
-                    self.flipx = False if kwargs.get('motion_dis', -100) < 0 else True
-                    self.target_pos = (self.pos[0] + kwargs.get('motion_dis', -90), self.pos[1])
+                    self.partical_args = [0, kwargs.get('times', 1), kwargs.get('motion_dist', -90)]
+                    self.flipx = False if self.partical_args[-1] < 0 else True
+                    self.target_pos = (self.pos[0] + self.partical_args[-1], self.pos[1])
                 case 'strengthen':
                     self.on_strengthen = True
                     self.partical_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
@@ -1434,13 +1435,15 @@ class EnemyParty:
                     self.pos = (self.pos[0] + 1000 * deltaTime * (-1 if not self.flipx else 1), self.pos[1])
                     if bool(not self.flipx and self.pos[0] < self.target_pos[0]) or bool(self.flipx and self.pos[0] > self.target_pos[0]):
                         self.target_pos = self.base_pos
+                        self.partical_args[0] += 1 # times
                 else:
                     dist_x = self.target_pos[0] - self.pos[0]
-                    self.pos = (self.pos[0] + deltaTime * 600, self.pos[1])
+                    self.pos = (self.pos[0] + deltaTime * 600 * (1 if dist_x > 0 else -1), self.pos[1])
                     if bool(dist_x > 0 and self.pos[0] > self.target_pos[0]) or bool(dist_x < 0 and self.pos[0] < self.pos[0]): self.pos = self.target_pos
                     if self.pos == self.target_pos: self.on_single = False
                     self.shad_pos = (self.pos[0] + self.shad_shft[0], self.pos[1] + self.shad_shft[1])
-                
+                    if self.partical_args[0] < self.partical_args[1] and abs(dist_x) <= abs(self.partical_args[-1] / 3):
+                        self.target_pos = (self.base_pos[0] + self.partical_args[-1], self.pos[1]) # another hit
             elif self.on_strengthen:
                 self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
                 for p in ellipse_outline_points(self.partical_args[1], self.partical_args[2]):
@@ -1460,7 +1463,7 @@ class EnemyParty:
                 
             else: # Default
                 self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
-                self.flipx = False
+                self.flipx = self.flipx_base
             
             screen.blit(self.shadow, self.shad_pos)
             screen.blit(enemy_surf, enemy_surf.get_rect(center=self.pos))

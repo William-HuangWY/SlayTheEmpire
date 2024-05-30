@@ -192,14 +192,14 @@ class BattleScene:
         # if input[0] == 1:
         #     center, length, way = (1000, 600), 240, 1 if randint(0, 1) else -1
         #     if input[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
-        #     else: self.eventSys.trigger_event('character_action', type='single', motion_dis=100,
+        #     else: self.eventSys.trigger_event('character_action', type='single', motion_dist=100,
         #                                       effect_pos1=(center[0] - (way * length // 2), center[1] + randint(0, length * 3 // 4)),
         #                                       effect_pos2=(center[0] + (way * length // 2), center[1] - randint(0, length * 3 // 4)))
         if input[0] == 1:
             # if self.character.alive and not self.character.on_die:
             #     self.eventSys.trigger_event('character_action', type='damaged', damage_value=10)
             # self.eventSys.trigger_event('character_action', type='strengthen')
-            # self.eventSys.trigger_event('enemy_0_action', type='single')
+            # self.eventSys.trigger_event('enemy_0_action', type='single', times=2)
             # self.eventSys.trigger_event('enemy_0_action', type='damaged', damage_value=10)
             #'''
             for _ in range(randint(15, 25)):
