@@ -780,32 +780,33 @@ class UI:
 
         def on_click(self):
             if self.func is not None:
-                  if self.args is not None: self.func(*self.args)
-                  else: self.func()
+                if self.args is not None: self.func(*self.args)
+                else: self.func()
 
         def play_effect(self, difference=0.6, max_scale=[1.35, 0.95], shft=0):
             self.icon_ = pg.transform.scale(self.icon, (self.icon_sz[0] * (self.icon_scale[0] + shft),
                                                         self.icon_sz[1] * (self.icon_scale[0] + shft)))
             self.icon_scale[0] += difference * self.icon_scale[1] * self.attr['deltaTime']
             if self.icon_scale[0] >= max_scale[0]:
-                  self.icon_scale[0] = max_scale[0]
-                  self.icon_scale[1] *= -1
+                self.icon_scale[0] = max_scale[0]
+                self.icon_scale[1] *= -1
             elif self.icon_scale[0] <= max_scale[1]:
-                  self.icon_scale[0] = max_scale[1]
-                  self.icon_scale[1] *= -1
+                self.icon_scale[0] = max_scale[1]
+                self.icon_scale[1] *= -1
 
         def draw(self, screen: pg.surface, state:str = 'enable', highlightSizeAmplify=1):
             icon_rect = self.icon_.get_rect(center=self.place_)
 
             match state:
-                  case 'enable':
-                        collid = icon_rect.collidepoint(pg.mouse.get_pos())
-                        pressed = pg.mouse.get_pressed()[0]
-                        if collid: self.play_effect(shft=highlightSizeAmplify)
-                        else:  self.play_effect()
-                        if self.pressed and not pressed and collid: self.on_click()
-                        self.pressed = pressed
-                  case 'disable': pass
+                case 'enable':
+                    collid = icon_rect.collidepoint(pg.mouse.get_pos())
+                    pressed = pg.mouse.get_pressed()[0]
+                    if collid: self.play_effect(shft=highlightSizeAmplify)
+                    else:  self.play_effect()
+                    if self.pressed and not pressed and collid: self.on_click()
+                    self.pressed = pressed
+                case 'disable': 
+                    pass
                   
             screen.blit(self.icon_, icon_rect.topleft)
 
@@ -1085,7 +1086,7 @@ class Character:
                  src_paths: list, icons:dict = None, particleSystem = None, eventSystem = None) -> None:
         self.search_index = index
         self.sprite_dim = {
-              1: [3, 3],
+              1: [4, 3],
               2: [0, 0],
               3: [0, 0],
               4: [0, 0],
@@ -1128,7 +1129,11 @@ class Character:
         
         self.particleSys, self.eventSys = particleSystem, eventSystem
         self.eventSys.register_event_handler('character_action', self.trigger_action)
+
+    def animate(self):
         
+        pass
+    
     def trigger_action(self, kwargs: dict):
         self.partical_args = []
         match kwargs['type']:
@@ -1137,7 +1142,8 @@ class Character:
                 self.shadow_on_follow = True
                 self.target_pos = (self.target_pos[0] + kwargs.get('motion_dist', 100), self.target_pos[1])
                 self.flipx = False if kwargs.get('motion_dist', 100) > 0 else True
-                dx1, dy1 = kwargs['effect_pos1']; dx2, dy2 = kwargs['effect_pos2']; dist = ((dx2 - dx1) ** 2 + (dy2 - dy1) ** 2) ** 0.5
+                dx1, dy1 = kwargs.get('effect_pos1', (0, 0)); dx2, dy2 = kwargs.get('effect_pos2', (0, 0)); 
+                dist = ((dx2 - dx1) ** 2 + (dy2 - dy1) ** 2) ** 0.5; dist = dist if dist != 0 else 1
                 self.partical_args = [(dx1, dy1), ((dx1 + dx2) / 2, (dy1 + dy2) / 2), (dx2, dy2), ((dx2 - dx1) / dist, (dy2 - dy1) / dist), # pos1, mid, pos2, vector
                                       kwargs.get('effect_speed', 500), 1, kwargs.get('effect_acclerate', 100), kwargs.get('effect_width_rate', 50), dist, False] # spd, w_rate, spd_arg, w_rate_arg, origin_dist, done
             case 'strengthen': #Buff
@@ -1152,7 +1158,11 @@ class Character:
                 self.partical_args = [-40, 85, [1, 1], 260] # start_angle, end_angle, (width, sign), radius
             case 'party': # Attack/Debuff
                 self.on_party_action = True
-                ###
+                self.sprite_index = 9
+                match self.search_index:
+                    case 1: self.partical_args = [kwargs.get('pos', []),]
+                    case 2: pass
+                    # ...
             case 'damaged': #DamageTaken/DamageBlocked
                 damage_value = abs(kwargs.get('damage_value', 0))
                 kwargs['damage_value'] = damage_value - (self.statusBar.shield_point if self.statusBar.shield_point <= damage_value else damage_value)
@@ -1290,7 +1300,34 @@ class Character:
                             
         elif self.on_party_action:
             on_animate = True
-            pass
+            if self.sprite_index < 10: 
+                self.sprite_index += 1 * deltaTime
+                match self.search_index:
+                    case 1:
+                        for _ in range(randint(1, 4)): # fireball partical
+                            self.particleSys.create({'type': 'square', 'position': (self.pos[0] + 130, self.pos[1] - 40), 
+                                                     'position_shift_rate': (randint(-40, 40), randint(-200, 20)), 'lifeTime': 2,
+                                                     'color': choices([(255, 0, 0, randint(128, 255)), (250, 150, 0, randint(128, 255)), (50, 50, 50, randint(0, 128))])[0],
+                                                    #  'color': choices([(0, 0, 255, randint(128, 255)), (0, 50, 255, randint(128, 255)), (50, 50, 50, randint(0, 128))])[0],
+                                                     'alpha_shift_rate': randint(-150, -100), 'width': randint(6, 12), 'width_shift_rate': -12,
+                                                     })
+                    case 2: pass
+                    # ...
+            elif self.sprite_index + 8 * deltaTime < 12:
+                self.sprite_index += 8 * deltaTime
+                match self.search_index:
+                    case 1: # explosion particle
+                        if len(self.partical_args[0]):
+                            for pt in self.partical_args[0]:
+                                for _ in range(randint(50, 100)):
+                                    self.particleSys.create({'type': 'square', 'position': (pt[0] + randint(-20, 20), pt[1]+ randint(-20, 20)), 'width': randint(12, 24), 'lifeTime': 3, 
+                                                             'position_shift_rate': (randint(-120, 120), sin(uniform(0, 6.2832)) * randint(50, 150) + randint(-320, 160)), 
+                                                             'color': choices([(255, 0, 0, randint(128, 255)), (250, 150, 0, randint(128, 255)), (50, 50, 50, randint(0, 128))])[0],
+                                                             'alpha_shift_rate': randint(-100, -50), 'width_shift_rate': -28,
+                                                            })
+                    case 2: pass
+                    # ...
+            else: self.on_party_action = False
 
         elif self.on_hurt:
             on_animate = True
@@ -1347,7 +1384,20 @@ class EnemyParty:
         self.enemies[self.enemy_id] = self.Enemy(self.enemy_id, sprite, (self.enemy_pos[position_index][0], self.enemy_pos[position_index][1]),
                                                  inital_status[index], position_shift[index], particleSystem, eventSystem)
         self.enemy_id += 1
-        
+
+    def get_enemy_pos(self, flag: str, shift:bool = False):
+        if len(flag):
+            match flag:
+                case 'pos':
+                    return [(self.enemies[e_id].pos[0] + (self.enemies[e_id].sprite_sz[0] // 2 if shift else 0),
+                             self.enemies[e_id].pos[1] + (self.enemies[e_id].sprite_sz[1] // 2 if shift else 0)) for e_id in self.enemies]
+                case 'shad_pos':
+                    return [(self.enemies[e_id].shad_pos[0] + (self.enemies[e_id].shad_sz[0] // 2 if shift else 0),
+                             self.enemies[e_id].shad_pos[1] + (self.enemies[e_id].shad_sz[1] // 2 if shift else 0)) for e_id in self.enemies]
+            return []
+        else: return [(self.enemies[e_id].pos[0] + (self.enemies[e_id].sprite_sz[0] // 2 if shift else 0),
+                       self.enemies[e_id].pos[1] + (self.enemies[e_id].sprite_sz[1] // 2 if shift else 0)) for e_id in self.enemies]
+    
     def render(self, screen: pg.surface):
         clear_ids = []
         for e_id in self.enemies:
@@ -1444,6 +1494,7 @@ class EnemyParty:
                     self.shad_pos = (self.pos[0] + self.shad_shft[0], self.pos[1] + self.shad_shft[1])
                     if self.partical_args[0] < self.partical_args[1] and abs(dist_x) <= abs(self.partical_args[-1] / 3):
                         self.target_pos = (self.base_pos[0] + self.partical_args[-1], self.pos[1]) # another hit
+                        
             elif self.on_strengthen:
                 self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
                 for p in ellipse_outline_points(self.partical_args[1], self.partical_args[2]):
@@ -1464,7 +1515,7 @@ class EnemyParty:
             else: # Default
                 self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
                 self.flipx = self.flipx_base
-            
+
             screen.blit(self.shadow, self.shad_pos)
             screen.blit(enemy_surf, enemy_surf.get_rect(center=self.pos))
             self.statusBar.draw(screen)

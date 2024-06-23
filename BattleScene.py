@@ -1,5 +1,5 @@
 from GameUtils import pg, pd, repeat
-from GameUtils import Character, EnemyParty, Deck
+from GameUtils import UI, Character, EnemyParty, Deck
 from GameUtils import ParticleSystem
 from GameUtils import outline_surface
 from GameUtils import randint, choices
@@ -60,34 +60,52 @@ class BattleScene:
                          cards=None, eventSystem=self.eventSys)
         
         # User Button Icons
-        self.exhaustCardIcon = pg.image.load(self.paths['ExhaustCardIcon']).convert_alpha()
-        self.exhaustCardIcon_pos = (1820, 800)
-        self.exhaustCardIcon_hovered = False
+        def particleFountain_effect(shft=0):
+            if shft != 0 and randint(0, 1):
+                for pos_shft in [[21, 42], [34, 44], [44, 46], [56, 48], [65, 51],]:
+                    self.particleSys.create({
+                        'type': 'square',
+                        'position': (1820 + pos_shft[0] + randint(-4, 4), 800 + pos_shft[1] + randint(-4, 4)),
+                        'position_shift_rate': (randint(-15, 20), randint(-40, 50)),
+                        'lifeTime': 1, 'color': choices([(24, 24, 24, 200), (102, 36, 42, 200)])[0],
+                        'alpha_shift_rate': randint(-160, -80), 'width': randint(4, 8), 'width_shift_rate': -8,
+                        })
+        def outline_effect(shft=0, base_image=None, pos=None):
+            if shft != 0 and base_image != None and pos != None:
+                self.screen.blit(outline_surface(base_image, (245, 245, 255, 200)), pos)
+        def none_effect(shft=0):
+            pass
+                
+        self.buttons = []
+        exhaustCardIcon = pg.image.load(self.paths['ExhaustCardIcon']).convert_alpha()
+        self.buttons.append(UI.Icon(icon=exhaustCardIcon, attr=dict(), func=None, args=None, eventSystem=self.eventSys,
+                                    place=(1820 + exhaustCardIcon.get_size()[0] // 2, 800 + exhaustCardIcon.get_size()[1] // 2)))
+        self.buttons[0].play_effect = particleFountain_effect # Add: Gray(OuterCircle) + Light Blue(Number)
         
-        self.energeStone = [] # Energe Stone
-        energe_stones = pg.image.load(self.paths['EnergeStones']).convert_alpha()
+        energeStones, energe_stones = list(), pg.image.load(self.paths['EnergeStones']).convert_alpha()
         energe_stones_sz = (energe_stones.get_size()[0] // 4, energe_stones.get_size()[1] // 1)
-        for i in range(4): self.energeStone.append(energe_stones.subsurface((energe_stones_sz[0] * i, 0, energe_stones_sz[0], energe_stones_sz[1])))
-        self.energeStone = self.energeStone[self.character_index - 1]
-        self.energeStone_pos = (30, 795)
+        for i in range(4): energeStones.append(energe_stones.subsurface((energe_stones_sz[0] * i, 0, energe_stones_sz[0], energe_stones_sz[1])))
+        self.buttons.append(UI.Icon(icon=energeStones[self.character_index - 1], func=None, eventSystem=self.eventSys,
+                                    attr={'outline_surf': outline_surface(energeStones[self.character_index - 1], (245, 245, 255, 200))},
+                                    place=(30 + energe_stones_sz[0] // 2, 795 + energe_stones_sz[1] // 2)))
+        self.buttons[1].play_effect = none_effect
         
-        self.card_pile = [] # Card Pile
-        card_piles = pg.image.load(self.paths['CardPiles']).convert_alpha()
+        self.card_pile, card_piles = list(), pg.image.load(self.paths['CardPiles']).convert_alpha()
         card_pile_sz = (card_piles.get_size()[0] // 4, card_piles.get_size()[1] // 1)
         for i in range(4): self.card_pile.append(card_piles.subsurface((card_pile_sz[0] * i, 0, card_pile_sz[0], card_pile_sz[1])))
-        self.card_pile = self.card_pile[self.character_index - 1]
-        self.card_pile_pos = (30, 885)
-        self.card_pile_hovered = False
+        self.buttons.append(UI.Icon(icon=self.card_pile[self.character_index - 1], attr=dict(), func=None, eventSystem=self.eventSys,
+                                    place=(30 + card_pile_sz[0] // 2, 885 + card_pile_sz[1] // 2)))
+        self.buttons[2].play_effect = lambda **kwargs: outline_effect(shft=kwargs.get('shft', 0), base_image=self.card_pile[self.character_index - 1], pos=(30, 885))
         
-        self.discard_pile = [] # DisCard Pile
-        discard_piles = pg.image.load(self.paths['DiscardPiles']).convert_alpha()
+        
+        self.discard_pile, discard_piles = list(), pg.image.load(self.paths['DiscardPiles']).convert_alpha()
         discard_pile_sz = (discard_piles.get_size()[0] // 4, discard_piles.get_size()[1] // 1)
         for i in range(4): self.discard_pile.append(discard_piles.subsurface((discard_pile_sz[0] * i, 0, discard_pile_sz[0], discard_pile_sz[1])))
-        self.discard_pile = self.discard_pile[self.character_index - 1]
-        self.discard_pile_pos = (1710, 915)
-        self.discard_pile_hovered = False
+        self.buttons.append(UI.Icon(icon=self.discard_pile[self.character_index - 1], attr=dict(), func=None, eventSystem=self.eventSys,
+                                    place=(1710 + discard_pile_sz[0] // 2, 915 + discard_pile_sz[1] // 2)))
+        self.buttons[3].play_effect = lambda **kwargs: outline_effect(shft=kwargs.get('shft', 0), base_image=self.discard_pile[self.character_index - 1], pos=(1710, 915))
         
-        # Ornamental Sprite ()'src', (num: row, col), [init_pos: x, y])
+        # Ornamental Sprite ('src', (num: row, col), [init_pos: x, y])
         sprite_mapping = {
             0: ['', (0, 0), [0, 0]],
             1: ['BatSprite', (1, 14), [800, 320]],
@@ -181,14 +199,6 @@ class BattleScene:
         self.enemy_party.deltaTime = deltaTime
         
         # Handle Input
-        if input[1] is not None:
-            self.card_pile_hovered, self.discard_pile_hovered, self.exhaustCardIcon_hovered = False, False, False
-            if self.card_pile.get_rect(topleft=(self.card_pile_pos)).collidepoint(input[1]):
-                self.card_pile_hovered = True
-            elif self.discard_pile.get_rect(topleft=(self.discard_pile_pos)).collidepoint(input[1]):
-                self.discard_pile_hovered = True
-            elif self.exhaustCardIcon.get_rect(topleft=(self.exhaustCardIcon_pos)).collidepoint(input[1]):
-                self.exhaustCardIcon_hovered = True
         # if input[0] == 1:
         #     center, length, way = (1000, 600), 240, 1 if randint(0, 1) else -1
         #     if input[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
@@ -198,7 +208,7 @@ class BattleScene:
         if input[0] == 1:
             # if self.character.alive and not self.character.on_die:
             #     self.eventSys.trigger_event('character_action', type='damaged', damage_value=10)
-            # self.eventSys.trigger_event('character_action', type='strengthen')
+            self.eventSys.trigger_event('character_action', type='party', pos=self.enemy_party.get_enemy_pos('pos'))
             # self.eventSys.trigger_event('enemy_0_action', type='single', times=2)
             # self.eventSys.trigger_event('enemy_0_action', type='damaged', damage_value=10)
             #'''
@@ -261,28 +271,9 @@ class BattleScene:
         self.character.draw(self.screen)
         
         # Buttons
-        self.screen.blit(self.energeStone, self.energeStone_pos)
-        self.screen.blit(self.card_pile, self.card_pile_pos)
-        if self.card_pile_hovered:
-            self.screen.blit(outline_surface(self.card_pile, (245, 245, 255, 200)), self.card_pile_pos)
-        self.screen.blit(self.discard_pile, self.discard_pile_pos)
-        if self.discard_pile_hovered:
-            self.screen.blit(outline_surface(self.discard_pile, (245, 245, 255, 200)), self.discard_pile_pos)
-        self.screen.blit(self.exhaustCardIcon, self.exhaustCardIcon_pos) # Add: Gray(OuterCircle) + Light Blue(Number)
-        if self.exhaustCardIcon_hovered and randint(0, 1):
-            for pos_shft in [[21, 42], [34, 44], [44, 46], [56, 48], [65, 51], ]:
-                self.particleSys.create({
-                    'type': 'square',
-                    'position': (self.exhaustCardIcon_pos[0] + pos_shft[0] + randint(-4, 4),
-                                 self.exhaustCardIcon_pos[1] + pos_shft[1] + randint(-4, 4)),
-                    'position_shift_rate': (randint(-15, 20), randint(-40, 50)),
-                    'lifeTime': 1,
-                    'color': choices([(24, 24, 24, 200), (102, 36, 42, 200)])[0],
-                    'alpha_shift_rate': randint(-160, -80),
-                    'width': randint(4, 8),
-                    'width_shift_rate': -8,
-                    })
-        
+        for btn in self.buttons:
+            btn.draw(self.screen, state='enable')
+            
         # temp_rect = pg.Rect(800, 400, 480, 480)
         # pg.draw.rect(self.screen, (255, 255, 255), temp_rect)
         
@@ -305,4 +296,5 @@ class BattleScene:
     def destroy(self):
         self.eventSys.cancel_event_handler(event_type='BattleScene_ShakeScreen')
         self.eventSys.cancel_event_handler(event_type='character_action')
+        del self.particleSys
         pass
