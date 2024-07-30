@@ -4,7 +4,7 @@ import pandas as pd
 from typing import Callable
 from itertools import repeat
 from math import radians, sin, cos
-from random import randint, choices, uniform
+from random import randint, choices, uniform, shuffle
 
 def draw_dashed_line(screen: pg.surface, p1: tuple[float, float], p2: tuple[float, float],
                      color:tuple[int, int, int] = (64, 64, 64), dash_length:int = 8, gap_length:int = 10, thickness:int = 1):
@@ -44,9 +44,44 @@ def ellipse_outline_points(x_axis: int, y_axis: int): # Semi-horizontal axis, Se
     pg.draw.ellipse(temp_surf, (255, 255, 255), temp_surf.get_rect())
     return pg.mask.from_surface(temp_surf, 0).outline()
 
-# class GameSave:
-#       def __init__(self) -> None:
-#            pass
+class Parameters:
+    def __init__(self) -> None:
+        self.deck = {
+            1: {
+                'src_dim': (1, 4),
+                'init': [0] * 5 + [1] * 5 + [2] * 1, # initial deck
+                0: {
+                        'rarity': 0,
+                        '-': self.pack_card_info(name='Slash', tp='single-enemy', cost=(1, 0), available=(False, True, True, True), attack=(0, 7)),
+                        '+': self.pack_card_info(name='Slash', tp='single-enemy', cost=(1, 0), available=(False, True, True, True), attack=(0, 10)),
+                },
+                1: {
+                        'rarity': 0,
+                        '-': self.pack_card_info(name='Buckler', tp='single-self', cost=(1, 0), available=(True, False, False, False), defence=(6, 0)),
+                        '+': self.pack_card_info(name='Buckler', tp='single-self', cost=(1, 0), available=(True, False, False, False), defence=(9, 0)),
+                },
+                2: {
+                        'rarity': 0,
+                        '-': self.pack_card_info(name='Pray', tp='single-self', cost=(1, 1), available=(True, False, False, False), buff=[['cure-1', ], list()]),
+                        '+': self.pack_card_info(name='Pray', tp='single-self', cost=(1, 1), available=(True, False, False, False), buff=[['cure-2', ], list()]),
+                },
+            },
+            2: {
+                'src_dim': (0, 0),
+            },
+            3: {
+                'src_dim': (0, 0),
+            },
+            4: {
+                'src_dim': (0, 0),
+            },
+        }
+        
+    def pack_card_info(self, name: str, tp: str, cost: tuple[int, int], available:tuple[bool, bool, bool, bool],
+                       attack:tuple[int, int] = (0, 0), defence:tuple[int, int] = (0, 0), guardable:bool = True,
+                       buff:tuple[list, list] = ([], []), debuff:tuple[list, list] = ([], [])):
+        return { 'name': name, 'type': tp, 'cost': cost, 'available': available, 'attack': attack, 'defence': defence, 
+                'guardable': guardable, 'buff': buff, 'debuff': debuff }
 
 class UI:
     def __init__(self) -> None:
@@ -675,8 +710,7 @@ class UI:
         def draw(self, screen: pg.surface):
             for i in range(self.len_rects):
                 char = self.text[i]
-                if char not in self.alloc: alloc = self.alloc["NULL"]
-                else: alloc = self.alloc[char]
+                alloc = self.alloc["NULL"] if char not in self.alloc else self.alloc[char]
                 
                 if self.bg is not None: pg.draw.rect(screen, self.bg, self.rects[i]['bg'])
                 for row in range(7): # each pix
@@ -744,18 +778,18 @@ class UI:
                         self.pressed = pressed
                         pg.draw.rect(screen, self.shade, self.rects[0]) # 0: shade
                         pg.draw.rect(screen, c_fg, self.rects[1]) # 1: outline
-                        pg.draw.rect(screen, c_bg, self.rects[2]) # 1: text cover
+                        pg.draw.rect(screen, c_bg, self.rects[2]) # 2: text cover
                         self.rects[-1].fg, self.rects[-1].bg = c_fg, c_bg
                         self.rects[-1].draw(screen)# -1: inner text
                   case 'readonly': # (no highlight、not clickable)
                         pg.draw.rect(screen, self.shade, self.rects[0]) # 0: shade
                         pg.draw.rect(screen, self.fg, self.rects[1]) # 1: outline
-                        pg.draw.rect(screen, self.bg, self.rects[2]) # 1: text cover
+                        pg.draw.rect(screen, self.bg, self.rects[2]) # 2: text cover
                         self.rects[-1].draw(screen)# -1: inner text
                   case 'disable': # (dim、not clickable)
                         pg.draw.rect(screen, self.shade, self.rects[0]) # 0: shade
                         pg.draw.rect(screen, self.low_fg, self.rects[1]) # 1: outline
-                        pg.draw.rect(screen, self.low_bg, self.rects[2]) # 1: text cover
+                        pg.draw.rect(screen, self.low_bg, self.rects[2]) # 2: text cover
                         self.rects[-1].fg, self.rects[-1].bg = self.low_fg, self.low_bg
                         self.rects[-1].draw(screen)# -1: inner text
 
@@ -770,13 +804,16 @@ class UI:
             self.place_ = (place[0] + float(0 if 'shift_x' not in attr else attr['shift_x']),
                           place[1] + float(0 if 'shift_y' not in attr else attr['shift_y']))
             self.attr = attr
-            self.attr['deltaTime'] = 0
+            self.set_deltatime(0)
             
             self.pressed = False
             self.icon_scale = [uniform(1.2, 0.95), 1]
             
             self.func = func
             self.args = args
+
+        def set_deltatime(self, deltaTime: float):
+            self.attr['deltaTime'] = deltaTime
 
         def on_click(self):
             if self.func is not None:
@@ -817,7 +854,7 @@ class UI:
             self.wd, self.ht = self.bg.get_size()
             self.pos = (0, 0)
             self.attr = attr
-            self.attr['deltaTime'] = 0
+            self.set_deltatime(0)
             
             # Icons
             icons = pg.image.load(icon_path).convert_alpha() # (30*30)*N
@@ -854,6 +891,9 @@ class UI:
         def pop_setting_window(self):
             self.eventSys.trigger_event('call_setting', typeset=1)
 
+        def set_deltatime(self, deltaTime: float):
+            self.attr['deltaTime'] = deltaTime
+        
         def draw(self, screen: pg.surface):
             screen.blit(self.bg, self.pos)
             
@@ -883,9 +923,19 @@ class StatusBar:
         self.shield_point = None
         self.uniq_point = None
         
-        # Draw rects on surface
-        self.update_surface(health[0], 0, 0)
+        self.status = {
+            'attack_bias': 0, 'attack_scaling': 1,
+            'defence_bias': 0, 'defence_scaling': 1,
+            'debuff': [], 'buff': [],
+        }
         
+        # Draw rects on surface
+        self.update_surface(health[0], 0, 4)
+    
+    def get_status(self, kw:str = None):
+        if kw is not None: return self.status[kw]
+        else: return self.status
+
     def draw_background(self, b_color: tuple[int, int, int], sz_x: int, sz_y: int, uniq: bool, divide_sz: int = 4):
         pg.draw.rect(self.surf, b_color, pg.Rect((self.line_width, self.line_width), (self.line_width + self.padx, (sz_y * 2) // 3)))
         pg.draw.polygon(self.surf, b_color, [(self.line_width, self.line_width + (sz_y * 2) // 3),
@@ -941,7 +991,7 @@ class StatusBar:
         UI.Text(text, (text_mid[0] + text_shad_shft[0], text_mid[1] + text_shad_shft[1]), text_sz, fg=(0, 0, 0)).draw(self.surf)
         UI.Text(text, text_mid, text_sz, fg=(255, 255, 255)).draw(self.surf)
         
-         # Buff
+        # Buff
         for buff in self.buff_icons:
             # ...
             pass
@@ -974,84 +1024,107 @@ class Deck:
         
         # Card Icon
         self.card_icons = []
-        card_icons_dim = { # (rows, cols)
-            0: (0, 0),
-            1: (1, 3),
-            2: (0, 0),
-            3: (0, 0),
-            4: (0, 0),
-        }
+        card_icons_dim = Parameters().deck[deck_index]['src_dim'] # (rows, cols)
         card_icons = pg.image.load(card_icon_path).convert_alpha()
-        card_icon_sz = (card_icons.get_size()[0] // card_icons_dim[deck_index][1],  card_icons.get_size()[1] // card_icons_dim[deck_index][0])
-        for row in range(card_icons_dim[deck_index][0]):
-            for col in range(card_icons_dim[deck_index][1]):
+        card_icon_sz = (card_icons.get_size()[0] // card_icons_dim[1],  card_icons.get_size()[1] // card_icons_dim[0])
+        for row in range(card_icons_dim[0]):
+            for col in range(card_icons_dim[1]):
                 self.card_icons.append(card_icons.subsurface((col * card_icon_sz[0], row * card_icon_sz[1], card_icon_sz[0], card_icon_sz[1])))
         
         # Card Objs
         cards # (all cards' information)
         self.card_index = 0
         self.card_hands = 6
+        self.card_hands_bias = 0
         self.card_hands_max = 9
 
-        temp_num = 12
-        self.cards = [self.Card(self.cards_bgs[i % 3], self.card_icons[i % 2], position=(240, 960), energe_cost=1, eventSystem=eventSystem) for i in range(temp_num)]
+        self.cards = [self.Card(self.cards_bgs[Parameters().deck[1][i]['rarity']], self.card_icons[i], position=(240, 960), card_attr=Parameters().deck[1][i], eventSystem=eventSystem)
+                      for i in Parameters().deck[1]['init']]
+        shuffle(self.cards)
         self.calulate_card_posx()
 
     def calulate_card_posx(self, card_padx:int = 150):
          mid_vline = 960
-         if self.card_hands % 2 == 0:
-             self.card_posx = [mid_vline - card_padx // 2 - i * card_padx for i in range(self.card_hands // 2 - 1, 0, -1)] +\
+         if (self.card_hands + self.card_hands_bias) % 2 == 0:
+             self.card_posx = [mid_vline - card_padx // 2 - i * card_padx for i in range((self.card_hands + self.card_hands_bias) // 2 - 1, 0, -1)] +\
                      [mid_vline - card_padx // 2, mid_vline + card_padx // 2] +\
-                     [mid_vline + card_padx // 2 + i * card_padx for i in range(1, self.card_hands // 2)]
-         else: self.card_posx = [mid_vline + i * card_padx for i in range(-(self.card_hands - 1) // 2, (self.card_hands - 1) // 2 + 1, 1)]
+                     [mid_vline + card_padx // 2 + i * card_padx for i in range(1, (self.card_hands + self.card_hands_bias) // 2)]
+         else: self.card_posx = [mid_vline + i * card_padx for i in range(-((self.card_hands + self.card_hands_bias) - 1) // 2, ((self.card_hands + self.card_hands_bias) - 1) // 2 + 1, 1)]
          
          temp_index = 0
-         for card in self.cards[self.card_index : self.card_index + self.card_hands]:
+         for card in self.cards[self.card_index : self.card_index + (self.card_hands + self.card_hands_bias)]:
               card.set_base(pos=(self.card_posx[temp_index], 960))
               temp_index += 1
 
     def build(self, screen: pg.surface, input, deltaTime):
         on_drag = False
-        mx, my = pg.mouse.get_pos() 
+        mx, my = pg.mouse.get_pos()
         mouse_pos = (mx, my if my < 1060 else 1060)
-        feedback = [card.interact(mouse_pos) for card in self.cards[self.card_index : self.card_index + self.card_hands]]
+        feedback = [card.interact(mouse_pos) for card in self.cards[self.card_index : self.card_index + (self.card_hands + self.card_hands_bias)]]
         dragging = [index for index, value in enumerate(feedback) if value[1]]
         if len(dragging): feedback = dragging[0]
         else: 
-              feedback = [index for index, value in enumerate(feedback) if value[0]]
-              feedback = feedback[-1] if len(feedback) else None
+            feedback = [index for index, value in enumerate(feedback) if value[0]]
+            feedback = feedback[-1] if len(feedback) else None
         
-        for index in [i for i in range(self.card_index, self.card_index + self.card_hands) if i != feedback]:
-              self.cards[index].draw(screen, interact=(False, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
+        for index in [i for i in range(self.card_index, self.card_index + (self.card_hands + self.card_hands_bias)) if i != feedback]:
+            self.cards[index].draw(screen, interact=(False, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
         if feedback is not None:
-              on_drag = self.cards[feedback].draw(screen, interact=(True, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
+            on_drag = self.cards[feedback].draw(screen, interact=(True, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
 
         return on_drag
 
-
+# { 'type': tp, 'available': available, 'attack': attack, 'defence': defence, 'guardable': guardable, 'buff': buff, 'debuff': debuff }
     class Card:
-        def __init__(self, bg: pg.surface, icon: pg.surface, position: tuple[int, int], energe_cost: int, eventSystem = None) -> None:
-            self.surf = pg.Surface(bg.get_size(), pg.SRCALPHA)
-            self.surf.blit(bg, (0, 0))
-            self.surf.blit(icon, (35, 64))
-            self.energe_cost = energe_cost
+        def __init__(self, bg: pg.surface, icon: pg.surface, position: tuple[int, int], card_attr: dict, eventSystem = None) -> None:
+            self.src = dict()
+            self.src['bg'] = bg 
+            self.src['icon'] = icon
             self.energe_text_shft = (-97, -137)
+            self.set_attr(card_attr['-']) # un-upgraded
+            self.surf = self.build_surf(bg=self.src['bg'], icon=self.src['icon'])
             self.eventSys = eventSystem
 
             self.drag = False
             self.move_pos = position
             self.set_base(pos=position)
         
-        def on_focus(self, mouse_type: int, mouse_pos:tuple[int, int]):
-            match mouse_type:
-                  case 1: self.drag = True
-                  case -1: self.drag = False
-            if self.drag: self.move_pos = mouse_pos
-            else: self.move_pos = (self.base_pos[0], self.base_pos[1] - 40)
-      
+        def build_surf(self, bg: pg.surface, icon: pg.surface, energe_cost:int = None, text:str = ''):
+            sz_x, sz_y = bg.get_size()
+            surf = pg.Surface((sz_x, sz_y), pg.SRCALPHA)
+            surf.blit(bg, (0, 0))
+            surf.blit(icon, (35, 64))
+            
+            energe_cost = self.energe_cost if energe_cost is None else energe_cost
+            ecf, ecf_ = (234, 234, 234), (196, 196, 196) # Need to determine GREEN/WHITE/RED
+            UI.Text(str(energe_cost), (sz_x // 2 + self.energe_text_shft[0], sz_y // 2 + self.energe_text_shft[1]), (22, 22), fg=ecf_).draw(surf)
+            UI.Text(str(energe_cost), (sz_x // 2 + self.energe_text_shft[0] - 1, sz_y // 2 + self.energe_text_shft[1] - 1), (21, 21), fg=ecf).draw(surf)
+            
+            # Card Text Content
+            small_size, normal_size = (11, 15), (16, 21)
+            title_sz = small_size
+            tcf = (255, 255, 255) # if not upgraded else (118, 255, 118)
+            UI.Text(self.title, (sz_x // 2 - len(self.title) * title_sz[0] // 2 + 1, 35 - title_sz[1] // 2 + 1), (len(self.title) * title_sz[0], title_sz[1]), fg=(32, 32, 32)).draw(surf)
+            UI.Text(self.title, (sz_x // 2 - len(self.title) * title_sz[0] // 2, 35 - title_sz[1] // 2), (len(self.title) * title_sz[0], title_sz[1]), fg=tcf).draw(surf)
+            # Illustration ...
+            # UI.Text(...).draw(surf)
+            
+            return surf
+        
+        def set_attr(self, attr: dict):
+            self.title = attr['name']
+            self.energe_cost, self.spirit_cost = attr['cost']
+        
         def set_base(self, pos: tuple[int, int]):
             self.base_pos = pos
-        
+
+        def on_focus(self, mouse_type: int, mouse_pos:tuple[int, int]):
+            match mouse_type:
+                case 1: self.drag = True
+                case -1: self.drag = False
+            if self.drag: self.move_pos = mouse_pos
+            else: self.move_pos = (self.base_pos[0], self.base_pos[1] - 40)
+
         def interact(self, mouse_pos: tuple[int, int]):
             return [self.surf.get_rect(center=(self.move_pos[0], self.move_pos[1])).collidepoint(mouse_pos), self.drag]
 
@@ -1063,22 +1136,14 @@ class Deck:
                 dis = (dx ** 2 + dy ** 2) ** 0.5
                 self.move_pos = (self.move_pos[0] + (dx * deltaTime * 1000 / dis), self.move_pos[1] + (dy * deltaTime * 1000/ dis)) if dis > 10 else self.base_pos
                 if bool(dx > 0 and self.move_pos[0] > self.base_pos[0]) or bool(dx < 0 and self.move_pos[0] < self.base_pos[0]) or\
-                      bool(dy > 0 and self.move_pos[1] > self.base_pos[1]) or bool(dy > 0 and self.move_pos[1] < self.base_pos[1]): self.move_pos = self.base_pos
+                    bool(dy > 0 and self.move_pos[1] > self.base_pos[1]) or bool(dy > 0 and self.move_pos[1] < self.base_pos[1]): self.move_pos = self.base_pos
 
             if interact[0] or self.drag: self.on_focus(interact[1], mouse_pos)
-            cx, cy = self.move_pos
             
-            
-            screen.blit(self.surf, self.surf.get_rect(center=(cx, cy)))
-            energe_cost = self.energe_cost if energe_cost is None else energe_cost
+            if energe_cost is not None and energe_cost != self.energe_cost:
+                self.surf = self.build_surf(self.src['bg'], self.src['icon'], energe_cost, '')
+            screen.blit(self.surf, self.surf.get_rect(center=(self.move_pos)))
 
-            # (Drop of FPS !!) => Pre-put on on surf
-            UI.Text(str(energe_cost), (cx + self.energe_text_shft[0], cy + self.energe_text_shft[1]), (22, 22), fg=(196, 196, 196)).draw(screen)
-            UI.Text(str(energe_cost), (cx + self.energe_text_shft[0] - 1, cy + self.energe_text_shft[1] - 1), (21, 21), fg=(234, 234, 234)).draw(screen)
-            
-            # Card Text Content
-            # UI.Text(...).draw(screen)
-            
             return self.drag
 
 class Character:
@@ -1357,6 +1422,10 @@ class Character:
             screen.blit(surf, surf.get_rect(center=self.pos))
             if not self.statusBar_hide: self.statusBar.draw(screen)
         else: pass
+        
+    def clear_usage(self):
+        self.eventSys.cancel_event_handler(event_type=f'character_action')
+        pass
 
 class EnemyParty:
     def __init__(self, source_path: str) -> None:
@@ -1377,13 +1446,18 @@ class EnemyParty:
         
         inital_status = { # hp, 
               0: (31, ),
+              1: (103, ),
         }
         position_shift = { # (shft_x, shft_y), (shad_w_shft, shad_h_shft), (shad_shft_x, shad_shft_y), (bar_w_shft, bar_h_shft), (bar_shft_x, bar_shft_y)
               0: ((0, 0), (0, 0), (-84, 120), (-120, 0), (-20, -25)),
+              1: ((0, -55), (85, 5), (-135, 185), (20, 0), (-15, -45)),
         }
         self.enemies[self.enemy_id] = self.Enemy(self.enemy_id, sprite, (self.enemy_pos[position_index][0], self.enemy_pos[position_index][1]),
                                                  inital_status[index], position_shift[index], particleSystem, eventSystem)
         self.enemy_id += 1
+
+    def set_deltatime(self, deltaTime: float):
+        self.deltaTime = deltaTime
 
     def get_enemy_pos(self, flag: str, shift:bool = False):
         if len(flag):

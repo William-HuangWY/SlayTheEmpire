@@ -18,13 +18,13 @@ class InitialScene:
         # UI
         title = 'Slay The Empire'
         self.bg = pg.image.load(self.paths['InitialSceneBG']).convert()
-        self.title = UI.Text(title, (100, 100), (1000, 110), padx=4, fg=(224, 224, 42), eventSystem=self.eventSys)
-        self.title_ = UI.Text(title, (110, 110), (980, 105), padx=4, fg=(104, 52, 52), eventSystem=self.eventSys)
+        self.title = UI.Text(title, (100, 100), (1050, 112), padx=4, fg=(224, 224, 42), eventSystem=self.eventSys)
+        self.title_ = UI.Text(title, (113, 112), (1024, 105), padx=4, fg=(104, 52, 52), eventSystem=self.eventSys)
         
-        self.start_btn = UI.Button('START', (105, 320), (280, 100), bg=(204, 102, 52), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.start_game(), eventSystem=self.eventSys)
-        self.continue_btn = UI.Button('CONTINUE', (90, 500), (460, 100), bg=(180, 180, 40), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.start_game(load_save=True), eventSystem=self.eventSys)
-        self.option_btn = UI.Button('OPTION', (100, 700), (340, 100), bg=(104, 164, 164), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.pop_setting_window(), eventSystem=self.eventSys)
-        self.quit_btn = UI.Button('QUIT', (115, 880), (220, 100), bg=(144, 42, 42), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.quit_game(), eventSystem=self.eventSys)
+        self.start_btn = UI.Button('START', (105, 320), (297, 100), bg=(204, 102, 52), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.start_game(), eventSystem=self.eventSys)
+        self.continue_btn = UI.Button('CONTINUE', (90, 500), (532, 100), bg=(180, 180, 40), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.start_game(load_save=True), eventSystem=self.eventSys)
+        self.option_btn = UI.Button('OPTION', (100, 700), (360, 100), bg=(104, 164, 164), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.pop_setting_window(), eventSystem=self.eventSys)
+        self.quit_btn = UI.Button('QUIT', (115, 880), (242, 100), bg=(144, 42, 42), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.quit_game(), eventSystem=self.eventSys)
         
         self.cloudEffects = [pg.image.load(self.paths['CloudEffect1']).convert_alpha(),
                             pg.image.load(self.paths['CloudEffect2']).convert_alpha(),

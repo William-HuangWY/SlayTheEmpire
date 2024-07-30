@@ -11,8 +11,8 @@ class SettingScene:
         self.tp = settype
         
         self.masked = False
-        self.close_btn = UI.Button(f'X', (1005, 320), (280, 100), bg=(90, 60, 90), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.close(), eventSystem=self.eventSys)
-        self.return_btn = UI.Button(f'R', (1005, 520), (180, 100), bg=(90, 60, 90), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.retrun_menu(), eventSystem=self.eventSys)
+        self.close_btn = UI.Button(f'X', (1005, 320), (278, 100), bg=(90, 60, 90), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.close(), eventSystem=self.eventSys)
+        self.return_btn = UI.Button(f'RS', (1005, 520), (160, 100), bg=(90, 60, 90), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.retrun_menu(), eventSystem=self.eventSys)
         
     def close(self):
         self.eventSys.trigger_event('switch_scene_instant', index=self.last_scene)

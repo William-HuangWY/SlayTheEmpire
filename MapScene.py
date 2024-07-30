@@ -28,7 +28,7 @@ class MapScene:
         watermarks_wd, watermarks_ht = watermarks.get_size()
         num_x, num_y, scale, alpha = 5, 1, 0.8, 75
         watermark_sz = (watermarks_wd // num_x, watermarks_ht // num_y)
-        self.watermark_pos = (self.wd_lim // 2 - watermark_sz[0] * scale // 2, self.menu.ht + self.ht_lim // 2 - watermark_sz[1] * scale // 2 -50)
+        self.watermark_pos = (self.wd_lim // 2 - watermark_sz[0] * scale // 2, self.menu.ht + self.ht_lim // 2 - watermark_sz[1] * scale // 2 - 50)
         
         for row in range(num_y): # Crop Surface
             for col in range(num_x):
@@ -160,10 +160,10 @@ class MapScene:
         
     def build(self, input, deltaTime):
         '''Build all logic and room icons''' 
-        self.menu.attr['deltaTime'] = deltaTime
+        self.menu.set_deltatime(deltaTime)
         
         for p in self.now_pivots:
-            p.attr['deltaTime'] = deltaTime
+            p.set_deltatime(deltaTime)
             layer = p.attr['layer']
             if layer == -1: continue
             elif layer < self.now_step:

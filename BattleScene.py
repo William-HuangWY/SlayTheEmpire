@@ -52,8 +52,8 @@ class BattleScene:
         # Enemy
         self.enemy_party = EnemyParty(source_path=self.paths['Monsters'])
         self.enemy_party.set_enemy(index=0, position_index=0, particleSystem=self.particleSys, eventSystem=self.eventSys)
-        self.enemy_party.set_enemy(index=0, position_index=1, particleSystem=self.particleSys, eventSystem=self.eventSys)
         self.enemy_party.set_enemy(index=0, position_index=2, particleSystem=self.particleSys, eventSystem=self.eventSys)
+        self.enemy_party.set_enemy(index=1, position_index=1, particleSystem=self.particleSys, eventSystem=self.eventSys)
         
         # Deck
         self.deck = Deck(self.paths[f'Deck{self.character_index}'], self.paths[f'Deck{self.character_index}_Icons'], self.character_index,
@@ -195,8 +195,8 @@ class BattleScene:
         # Transparency & DeltaTime sharing
         self.alpha -= deltaTime * 300
         self.alpha = self.alpha if self.alpha >= 0 else 0 
-        self.menu.attr['deltaTime'] = deltaTime
-        self.enemy_party.deltaTime = deltaTime
+        self.menu.set_deltatime(deltaTime)
+        self.enemy_party.set_deltatime(deltaTime)
         
         # Handle Input
         # if input[0] == 1:
@@ -208,7 +208,7 @@ class BattleScene:
         if input[0] == 1:
             # if self.character.alive and not self.character.on_die:
             #     self.eventSys.trigger_event('character_action', type='damaged', damage_value=10)
-            self.eventSys.trigger_event('character_action', type='party', pos=self.enemy_party.get_enemy_pos('pos'))
+            # self.eventSys.trigger_event('character_action', type='party', pos=self.enemy_party.get_enemy_pos('pos'))
             # self.eventSys.trigger_event('enemy_0_action', type='single', times=2)
             # self.eventSys.trigger_event('enemy_0_action', type='damaged', damage_value=10)
             #'''
@@ -295,6 +295,7 @@ class BattleScene:
 
     def destroy(self):
         self.eventSys.cancel_event_handler(event_type='BattleScene_ShakeScreen')
-        self.eventSys.cancel_event_handler(event_type='character_action')
+        self.character.clear_usage()
+        self.enemy_party.clear_usage()
         del self.particleSys
         pass

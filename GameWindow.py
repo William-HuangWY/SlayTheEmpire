@@ -16,7 +16,8 @@ class GameWindow:
         pg.display.set_caption(game_name)
         self.size = (1920, 1080)
         
-        self.screen = pg.display.set_mode(self.size, 0) # NOTRESIZABLE
+        # DISPLAY TYPE (need to set display monitor)
+        self.screen = pg.display.set_mode(self.size, 0) # NOTRESIZABLE/ pg.FULLSCREEN
         self.clock = pg.time.Clock() # 1920x1080
         self.deltaTime = 0
                 
@@ -69,7 +70,7 @@ class GameWindow:
 
     def generate_room_scene(self, kwargs: dict):
         print('GameWindow - generate_room_scene:', kwargs)
-        # {'room_index': ?, 'pivot_index': 0, 'event index': ''}
+        # {'room_index': ?, 'pivot_index': 0, 'event_index': ''}
         if 'Room' in self.scenes and self.scenes['Room'] is not None: 
             self.scenes['Room'].destroy()
             del self.scenes['Room']; gc.collect()
@@ -88,8 +89,8 @@ class GameWindow:
         self.scenes['Room'] = BattleScene(self.screen, self.eventSystem, self.paths, self.menu, settype=(-1, -1))
 
     def set_mouse(self, kwargs: dict = dict()):
-        visible = kwargs['visible'] if 'visible' in kwargs else False
-        cursor_index = kwargs['cursor_index'] if 'cursor_index' in kwargs else 0
+        visible = kwargs.get('visible', False)
+        cursor_index = kwargs.get('cursor_index', 0)
         pg.mouse.set_visible(visible)
         self.cursor_index = cursor_index
         
@@ -104,7 +105,6 @@ class GameWindow:
         for scene in self.scenes:
             if self.scenes[scene] is not None:
                 self.scenes[scene].destroy()
-            self.scenes[scene] = None
         del self.scenes; gc.collect()
         
         self.eventSystem.refresh()
