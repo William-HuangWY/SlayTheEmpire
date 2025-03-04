@@ -3,13 +3,13 @@ from GameUtils import UI
 from tkinter import messagebox
 
 class InitialScene:
-    def __init__(self, screen:pg.surface, eventSystem, paths):
+    def __init__(self, screen: pg.surface, eventSystem, paths):
         '''Welcome page includes MenuUI and Anim'''
         self.screen = screen
         self.eventSys = eventSystem
         self.paths = paths
         self.wd_lim, self.ht_lim = screen.get_size()
-        self.enable_load = True if len(pd.read_sql(f"SELECT * FROM GAMESTATUS", paths['GAMESTATUS'])['Map'][0]) else False
+        self.has_save = True if len(pd.read_sql(f"SELECT * FROM GAMESTATUS", paths['GAMESTATUS'])['Map'][0]) else False
         
         # Overlay
         self.alpha = 255
@@ -26,9 +26,8 @@ class InitialScene:
         self.option_btn = UI.Button('OPTION', (100, 700), (360, 100), bg=(104, 164, 164), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.pop_setting_window(), eventSystem=self.eventSys)
         self.quit_btn = UI.Button('QUIT', (115, 880), (242, 100), bg=(144, 42, 42), fg=(212, 212, 212), shade=(90, 45, 45), func=lambda: self.quit_game(), eventSystem=self.eventSys)
         
-        self.cloudEffects = [pg.image.load(self.paths['CloudEffect1']).convert_alpha(),
-                            pg.image.load(self.paths['CloudEffect2']).convert_alpha(),
-                            pg.image.load(self.paths['CloudEffect3']).convert_alpha()]
+        clouds = pg.image.load(self.paths['Clouds']).convert_alpha()
+        self.cloudEffects = [clouds.subsurface((0, 350 * py, 1200, 350)) for py in range(3)]
         for suf in self.cloudEffects: suf.set_alpha(200)
         self.cloudEffects_pos = [(900, 50), (40, 400), (600, 750)]
         self.cloudEffects_speed = [-80, 40, -70]
@@ -42,21 +41,17 @@ class InitialScene:
     
     def start_game(self, load_save:bool = False):
         reload = False
-        if load_save:
-            # ...
-            pass
-        else:
-            if self.enable_load:
-                confirm = messagebox.askyesno("Confirmation", "Are you sure to abandon last game save ?\n (Reload Is Required)")
-                if confirm:
-                    columns = pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS']).columns
-                    default_status = ['-1', '1', '-1,-1,', '-1,', '0', '', '', '', '', '']
-                    self.paths['GAMESTATUS'].execute(f"DELETE FROM GAMESTATUS;")
-                    self.paths['GAMESTATUS'].commit()
-                    self.paths['GAMESTATUS'].execute(f"INSERT INTO GAMESTATUS ({', '.join(columns)}) VALUES ({', '.join(['?' for _ in columns])});", default_status)
-                    self.paths['GAMESTATUS'].commit()
-                    reload = True
-                else: return
+        if not load_save and self.has_save:
+            confirm = messagebox.askyesno("Confirmation", "Are you sure to abandon last game save ?\n (Reload Is Required)")
+            if confirm:
+                columns = pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS']).columns
+                default_status = ['-1', '1', '-1,0,(0)', '-1,', '0', '', '', '', '', '']
+                self.paths['GAMESTATUS'].execute(f"DELETE FROM GAMESTATUS;")
+                self.paths['GAMESTATUS'].commit()
+                self.paths['GAMESTATUS'].execute(f"INSERT INTO GAMESTATUS ({', '.join(columns)}) VALUES ({', '.join(['?' for _ in columns])});", default_status)
+                self.paths['GAMESTATUS'].commit()
+                reload = True
+            else: return
         
         self.alpha = 255
         self.eventSys.trigger_event('switch_scene', index='MapScene')
@@ -70,7 +65,7 @@ class InitialScene:
     def pop_setting_window(self):
         self.eventSys.trigger_event('call_setting', typeset=0)
             
-    def build(self, input, deltaTime):
+    def build(self, userInput, deltaTime):
         '''Build all logic and effect movement''' 
         # Transparency
         self.alpha -= deltaTime * 200
@@ -101,7 +96,7 @@ class InitialScene:
         self.title.draw(self.screen)
         
         self.start_btn.draw(self.screen, state='enable')
-        self.continue_btn.draw(self.screen, state='enable' if self.enable_load else 'disable')
+        self.continue_btn.draw(self.screen, state='enable' if self.has_save else 'disable')
         self.option_btn.draw(self.screen, state='enable')
         self.quit_btn.draw(self.screen, state='enable')
     

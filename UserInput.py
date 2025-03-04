@@ -9,13 +9,13 @@ class UserInput:
         self.MOUSEMOVE = 2
     
     def get_input(self):
-        event_get, even_pos = list(), None
+        event_get, event_pos = list(), None
         for event in pg.event.get():
             if event.type == pg.QUIT: return [self.QUIT, None]
             elif event.type == pg.MOUSEBUTTONDOWN and event.button == 1:
-                even_pos = event.pos; event_get.append(self.MOUSE1DOWN)
+                event_pos = event.pos; event_get.append(self.MOUSE1DOWN)
             elif event.type == pg.MOUSEBUTTONUP and event.button == 1:
-                even_pos = event.pos; event_get.append(self.MOUSE1UP)
+                event_pos = event.pos; event_get.append(self.MOUSE1UP)
             elif event.type == pg.MOUSEMOTION:
-                even_pos = event.pos; event_get.append(self.MOUSEMOVE)
-        return [min(list(set(event_get))), even_pos] if len(event_get) else [self.NONE, None]
+                event_pos = event.pos; event_get.append(self.MOUSEMOVE)
+        return [min(list(set(event_get))), event_pos] if len(event_get) else [self.NONE, None]

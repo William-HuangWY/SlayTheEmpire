@@ -9,7 +9,7 @@ from tkinter import messagebox
 fps = 60
 version = '0.0.0'
 gameDataFolder = 'Assets'
-sourceGraphFolder = 'Graph'
+sourceGraphFolder = join(gameDataFolder, 'Graph')
 directory = getcwd()
 directory = directory if exists(join(directory, gameDataFolder)) else ''
 
@@ -17,35 +17,37 @@ GameStatus_tb = 'GAMESTATUS'
 Gamebuildin_tb = 'GAMEBUILDIN'
 GamePaths = {
     'GameDataFolder': join(directory, gameDataFolder),
-    'Cursors': join(directory, gameDataFolder, sourceGraphFolder, 'Cursors.png'),
-    'InitialSceneBG': join(directory, gameDataFolder, sourceGraphFolder, 'InitialScenceBG.png'),
-    'FrontGateBG': join(directory, gameDataFolder, sourceGraphFolder, 'FrontGateBG.png'),
-    'MapScenceBG': join(directory, gameDataFolder, sourceGraphFolder, 'MapScenceBG.png'),
-    'MapWatermarks': join(directory, gameDataFolder, sourceGraphFolder, 'MapWatermarks.png'),
-    'MenuBarBG': join(directory, gameDataFolder, sourceGraphFolder, 'MenuBarBG.png'),
-    'TransitionBG1': join(directory, gameDataFolder, sourceGraphFolder, 'TransitionBG1.png'),
-    'Character1': join(directory, gameDataFolder, sourceGraphFolder, 'Character1.png'),
-    'CloudEffect1': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud1.png'),
-    'CloudEffect2': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud2.png'),
-    'CloudEffect3': join(directory, gameDataFolder, sourceGraphFolder, 'Cloud3.png'),
-    'EnergeStones': join(directory, gameDataFolder, sourceGraphFolder, 'EnergeStones.png'),
-    'CardPiles': join(directory, gameDataFolder, sourceGraphFolder, 'CardPiles.png'),
-    'DiscardPiles': join(directory, gameDataFolder, sourceGraphFolder, 'DiscardPiles.png'),
-    'ExhaustCardIcon': join(directory, gameDataFolder, sourceGraphFolder, 'ExhaustCardIcon.png'),
-    'Deck1': join(directory, gameDataFolder, sourceGraphFolder, 'Deck1.png'),
-    'Deck1_Icons': join(directory, gameDataFolder, sourceGraphFolder, 'Deck1_Icons.png'),
-    # 'Deck2': join(directory, gameDataFolder, sourceGraphFolder, 'Deck2.png'),
-    # 'Deck2_Icons': join(directory, gameDataFolder, sourceGraphFolder, 'Deck2_Icons.png'),
-    # 'Deck3': join(directory, gameDataFolder, sourceGraphFolder, 'Deck3.png'),
-    # 'Deck3_Icons': join(directory, gameDataFolder, sourceGraphFolder, 'Deck3_Icons.png'),
-    # 'Deck4': join(directory, gameDataFolder, sourceGraphFolder, 'Deck4.png'),
-    # 'Deck4_Icons': join(directory, gameDataFolder, sourceGraphFolder, 'Deck4_Icons.png'),
-    'TorchSprite': join(directory, gameDataFolder, sourceGraphFolder, 'TorchSprite.png'),
-    'BatSprite': join(directory, gameDataFolder, sourceGraphFolder, 'BatSprite.png'),
-    'MapIcons': join(directory, gameDataFolder, sourceGraphFolder, 'MapIcons.png'),
-    'MenuIcons': join(directory, gameDataFolder, sourceGraphFolder, 'MenuIcons.png'),
-    'BattleIcons': join(directory, gameDataFolder, sourceGraphFolder, 'BattleIcons.png'),
-    'Monsters': join(directory, gameDataFolder, sourceGraphFolder, 'Monsters.png'),
+    'Cursors': join(directory, sourceGraphFolder, 'Cursors.png'),
+    
+    'InitialSceneBG': join(directory, sourceGraphFolder, 'InitialScenceBG.png'),
+    'MenuBarBG': join(directory, sourceGraphFolder, 'MenuBarBG.png'),
+    'MapScenceBG': join(directory, sourceGraphFolder, 'MapScenceBG.png'),
+    'FrontGateBG': join(directory, sourceGraphFolder, 'FrontGateBG.png'),
+    'TransitionBG0': join(directory, sourceGraphFolder, 'TransitionBG0.png'),
+    'TransitionBG1': join(directory, sourceGraphFolder, 'TransitionBG1.png'),
+    'TransitionBG2': join(directory, sourceGraphFolder, 'TransitionBG2.png'),
+    'TransitionBG3': join(directory, sourceGraphFolder, 'TransitionBG3.png'),
+    'TransitionBG4': join(directory, sourceGraphFolder, 'TransitionBG4.png'),
+    
+    'Monsters': join(directory, sourceGraphFolder, 'Monsters.png'),
+    'Clouds': join(directory, sourceGraphFolder, 'Clouds.png'),
+    'MapIcons': join(directory, sourceGraphFolder, 'MapIcons.png'),
+    'MenuIcons': join(directory, sourceGraphFolder, 'MenuIcons.png'),
+    'MapWatermarks': join(directory, sourceGraphFolder, 'MapWatermarks.png'),
+    'BattleIcons': join(directory, sourceGraphFolder, 'BattleIcons.png'),
+    'EnergeStones': join(directory, sourceGraphFolder, 'EnergeStones.png'),
+    'CardPiles': join(directory, sourceGraphFolder, 'CardPiles.png'),
+    'DiscardPiles': join(directory, sourceGraphFolder, 'DiscardPiles.png'),
+    
+    'Character1': join(directory, sourceGraphFolder, 'Character1.png'),
+    'Deck1': join(directory, sourceGraphFolder, 'Deck1.png'),
+    'Deck1_Icons': join(directory, sourceGraphFolder, 'Deck1_Icons.png'),
+    # 'Deck2': join(directory, sourceGraphFolder, 'Deck2.png'),
+    # 'Deck2_Icons': join(directory, sourceGraphFolder, 'Deck2_Icons.png'),
+    'ExhaustCardIcon': join(directory, sourceGraphFolder, 'ExhaustCardIcon.png'),
+    
+    'TorchSprite': join(directory, sourceGraphFolder, 'TorchSprite.png'),
+    'BatSprite': join(directory, sourceGraphFolder, 'BatSprite.png'),
 }
 
 def OpenTb(table_name, columns, db_name='GameSave.db'):
@@ -76,7 +78,7 @@ if __name__ == '__main__':
     status_columns = ['Step', 'Level', 'Enter', 'Hp', 'Money', 'Cards', 'Potions', 'Equipment', 'Fragments', 'Map']
     GamePaths[GameStatus_tb], existed = OpenTb(GameStatus_tb, status_columns)
     if not existed:
-        default_status = ['-1', '1', '-1,-1,', '-1,', '0', '', '', '', '', '']
+        default_status = ['-1', '1', '-1,0,(0)', '-1,', '0', '', '', '', '', '']
         GamePaths[GameStatus_tb].execute(f"INSERT INTO {GameStatus_tb} ({', '.join(status_columns)}) VALUES ({', '.join(['?' for _ in default_status])});", list(default_status))
         GamePaths[GameStatus_tb].commit()
         

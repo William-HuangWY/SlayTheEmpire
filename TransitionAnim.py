@@ -1,7 +1,7 @@
 from GameUtils import pg
 
 class TransitionAnim:
-    def __init__(self, screen:pg.surface, eventSystem, paths, next_scene: str, lifetime:float = 3.0, bg_index:int = 1) -> None:
+    def __init__(self, screen: pg.surface, eventSystem, paths, next_scene: str, lifetime:float = 3.0, bg_index:int = 1) -> None:
         resolution = screen.get_size()
         self.screen = screen
         self.eventSys = eventSystem
@@ -47,7 +47,7 @@ class TransitionAnim:
         # Pepper salt (X)
         # ...
         
-    def build(self, input, deltaTime, fadding:float = 1.0):
+    def build(self, userInput, deltaTime, fadding:float = 1.0):
         '''build all logic and sprite index'''
         self.time_elapse += deltaTime
         

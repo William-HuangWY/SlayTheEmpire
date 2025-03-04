@@ -70,20 +70,20 @@ class GameWindow:
 
     def generate_room_scene(self, kwargs: dict):
         print('GameWindow - generate_room_scene:', kwargs)
-        # {'room_index': ?, 'pivot_index': 0, 'event_index': ''}
+        # {'room_index': ?, 'pivot_index': 0, 'event_info': ''}
         if 'Room' in self.scenes and self.scenes['Room'] is not None: 
             self.scenes['Room'].destroy()
             del self.scenes['Room']; gc.collect()
         
-        match kwargs['room_index']:
-            case 0: room_scene = None
-            case 1: room_scene = None
-            case 2: room_scene = None
-            case 3: room_scene = None
-            case 4: room_scene = None
-            case 5: room_scene = None
-            case 6: room_scene = None
-            case 7: room_scene = None
+        # match kwargs['room_index']:
+        #     case 0: room_scene = None
+        #     case 1: room_scene = None
+        #     case 2: room_scene = None
+        #     case 3: room_scene = None
+        #     case 4: room_scene = None
+        #     case 5: room_scene = None
+        #     case 6: room_scene = None
+        #     case 7: room_scene = None
             # case 8: room_scene = None # Passed
         
         self.scenes['Room'] = BattleScene(self.screen, self.eventSystem, self.paths, self.menu, settype=(-1, -1))
@@ -117,7 +117,7 @@ class GameWindow:
         return {
             'Initial': InitialScene(self.screen, self.eventSystem, paths),
             'MapScene': MapScene(self.screen, self.eventSystem, paths, self.menu),
-            'Setting': SettingScene(self.screen, self.eventSystem, self.paths, self.scene),
+            'Setting': SettingScene(self.screen, self.eventSystem, paths, self.scene),
             'Room': None,
             'Transition': None,
             }
@@ -131,24 +131,24 @@ class GameWindow:
         
     def update(self):
         # Update Screen Window
-        input = self.userInput.get_input() if self.enableInput else [0, None]
-        if input[0] == self.userInput.QUIT:
+        user_input = self.userInput.get_input() if self.enableInput else [0, None]
+        if user_input[0] == self.userInput.QUIT:
             pg.quit()
             return False
         
         # Build for Screen Render
         # self.screen.fill((232, 232, 232))
         if self.scenes is None: return True
-        if not self.scenes[self.scene].build(input, self.deltaTime): return False
+        if not self.scenes[self.scene].build(user_input, self.deltaTime): return False
         
         # Mouse
-        self.build_mouse(input[0], input[1])
+        self.build_mouse(user_input[0], user_input[1])
         
         # Event Handle
         self.eventSystem.handle_events()
         
         # Display Update
         #pygame.display.flip() # OpenGL
-        pg.display.update() # Pysuf
+        pg.display.update() # Pysurf
         
         return True

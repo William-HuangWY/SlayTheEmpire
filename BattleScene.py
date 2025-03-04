@@ -5,7 +5,7 @@ from GameUtils import outline_surface
 from GameUtils import randint, choices
 
 class BattleScene:
-    def __init__(self, screen:pg.surface, eventSystem, paths, menu, settype: tuple[int, int]):
+    def __init__(self, screen: pg.surface, eventSystem, paths, menu, settype: tuple[int, int]):
         '''Characters, Enemy, Card init'''
         self.screen = screen
         self.eventSys = eventSystem
@@ -145,14 +145,14 @@ class BattleScene:
     def trigger_screen_shake(self, kwargs: dict):
         self.bg_shft = self.screen_shake(20, 5)
         
-    def handle_effect(self, input, deltaTime):
+    def handle_effect(self, userInput, deltaTime):
         
         match self.now_level:
             case 0: pass
             case 1: # Flying bat animation
                 if 1 not in self.sprite_attr: self.sprite_attr[1] = [0.0, 1, 255] # time_elpase, transparency
                 if self.sprite[2] == [800, 320]: # stay at init position
-                    if (input[0] == 1 and ((input[1][0] - 825) ** 2 + (input[1][1] - 345) ** 2) ** 0.5 <= 20) \
+                    if (userInput[0] == 1 and ((userInput[1][0] - 825) ** 2 + (userInput[1][1] - 345) ** 2) ** 0.5 <= 20) \
                         or (self.sprite_attr[1][0] >= 45.0):
                         self.sprite_attr[1][0] = 0.0
                         self.sprite[2][1] += 1.0
@@ -190,7 +190,7 @@ class BattleScene:
             case 3: pass
             case 4: pass
     
-    def build(self, input, deltaTime):
+    def build(self, userInput, deltaTime):
         '''Build all''' 
         # Transparency & DeltaTime sharing
         self.alpha -= deltaTime * 300
@@ -199,28 +199,28 @@ class BattleScene:
         self.enemy_party.set_deltatime(deltaTime)
         
         # Handle Input
-        # if input[0] == 1:
+        # if userInput[0] == 1:
         #     center, length, way = (1000, 600), 240, 1 if randint(0, 1) else -1
-        #     if input[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=input[1])
+        #     if userInput[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=userInput[1])
         #     else: self.eventSys.trigger_event('character_action', type='single', motion_dist=100,
         #                                       effect_pos1=(center[0] - (way * length // 2), center[1] + randint(0, length * 3 // 4)),
         #                                       effect_pos2=(center[0] + (way * length // 2), center[1] - randint(0, length * 3 // 4)))
-        if input[0] == 1:
+        if userInput[0] == 1:
             # if self.character.alive and not self.character.on_die:
             #     self.eventSys.trigger_event('character_action', type='damaged', damage_value=10)
             # self.eventSys.trigger_event('character_action', type='party', pos=self.enemy_party.get_enemy_pos('pos'))
             # self.eventSys.trigger_event('enemy_0_action', type='single', times=2)
             # self.eventSys.trigger_event('enemy_0_action', type='damaged', damage_value=10)
             #'''
-            for _ in range(randint(15, 25)):
+            for _ in range(randint(10, 20)):
                 self.particleSys.create({
                     'type': 'circle',
-                    'position': (input[1][0], input[1][1]),
-                    'position_shift_rate': (randint(-50, 50), randint(-50, 50)),
+                    'position': (userInput[1][0], userInput[1][1]),
+                    'position_shift_rate': (randint(-20, 20), randint(-20, 20)),
                     'lifeTime': 3,
                     'color': (224, 224, 224, 224),
                     'alpha_shift_rate': randint(-200, -100),
-                    'radius': randint(6, 10),
+                    'radius': randint(4, 8),
                     'radius_shift_rate': -15,
                     })
             #'''
@@ -228,7 +228,7 @@ class BattleScene:
             for _ in range(randint(10, 20)):
                 self.particleSys.create({
                     'type': 'square',
-                    'position': (input[1][0], input[1][1]),
+                    'position': (userInput[1][0], userInput[1][1]),
                     'position_shift_rate': (randint(-50, 50), randint(-50, 50)),
                     'lifeTime': 4,
                     'color': (255, 255, 255, 255),
@@ -239,15 +239,15 @@ class BattleScene:
             '''
 
         # Scene Effect
-        self.handle_effect(input, deltaTime)
+        self.handle_effect(userInput, deltaTime)
 
         # Render Scene Units
         character_on_animate, character_on_die = self.character.handle_sprite_index(deltaTime) # handle character sprite index
-        if character_on_animate: input = (-1, None) # release cursor focus
+        if character_on_animate: userInput = (-1, None) # release cursor focus
         self.render(character_on_die)
         
         # Build Deck
-        on_drag = self.deck.build(self.screen, input, deltaTime)
+        on_drag = self.deck.build(self.screen, userInput, deltaTime)
         if on_drag: self.render_indicators()
 
         # Render Particle

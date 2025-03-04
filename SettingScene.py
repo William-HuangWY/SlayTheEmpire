@@ -3,7 +3,7 @@ from GameUtils import UI
 from GameUtils import pd
 
 class SettingScene:
-    def __init__(self, screen:pg.surface, eventSystem, paths, last_scene: str, settype:int = 0):
+    def __init__(self, screen: pg.surface, eventSystem, paths, last_scene: str, settype:int = 0):
         self.screen = screen
         self.eventSys = eventSystem
         self.paths = paths
@@ -25,7 +25,7 @@ class SettingScene:
         self.eventSys.trigger_event('switch_scene_instant', index='Initial')
         self.eventSys.trigger_event('set_mouse', visible=False, cursor_index=0)
     
-    def build(self, input, deltaTime):
+    def build(self, userInput, deltaTime):
         '''build all'''
         self.eventSys.trigger_event('set_mouse', visible=True, cursor_index=-1)
         match self.tp:

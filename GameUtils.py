@@ -7,7 +7,7 @@ from math import radians, sin, cos
 from random import randint, choices, uniform, shuffle
 
 def draw_dashed_line(screen: pg.surface, p1: tuple[float, float], p2: tuple[float, float],
-                     color:tuple[int, int, int] = (64, 64, 64), dash_length:int = 8, gap_length:int = 10, thickness:int = 1):
+                     color:tuple[int, int, int] = (72, 72, 72), dash_length:int = 10, gap_length:int = 10, thickness:int = 1):
     x, y = p1
     dx, dy = p2[0] - x, p2[1] - y
     d, shft = (dx ** 2 + dy ** 2) ** 0.5, 1
@@ -78,10 +78,10 @@ class Parameters:
         }
         
     def pack_card_info(self, name: str, tp: str, cost: tuple[int, int], available:tuple[bool, bool, bool, bool],
-                       attack:tuple[int, int] = (0, 0), defence:tuple[int, int] = (0, 0), guardable:bool = True,
-                       buff:tuple[list, list] = ([], []), debuff:tuple[list, list] = ([], [])):
+                       buff:tuple[list, list] = None, debuff:tuple[list, list] = None, # Default List parameter only one instance Warnning! Change to None.
+                       attack:tuple[int, int] = (0, 0), defence:tuple[int, int] = (0, 0), guardable:bool = True):
         return { 'name': name, 'type': tp, 'cost': cost, 'available': available, 'attack': attack, 'defence': defence, 
-                'guardable': guardable, 'buff': buff, 'debuff': debuff }
+                'guardable': guardable, 'buff': buff if buff is not None else tuple([[], []]), 'debuff': debuff if debuff is not None else tuple([[], []]) }
 
 class UI:
     def __init__(self) -> None:
@@ -901,8 +901,8 @@ class UI:
 
 
 class StatusBar:
-    def __init__(self, health:list[int, int], master_size: tuple[int, int], place: tuple[float, float], is_character:bool = False,
-                 buff_icons:list = [], shield_icon:pg.surface = None, colors:dict = dict()) -> None:
+    def __init__(self, health:list[int, int], master_size: tuple[int, int], place: tuple[float, float],
+                 buff_icons:list = None, shield_icon:pg.surface = None, colors:dict = dict(), is_character:bool = False) -> None:
         self.place = place
         self.sz = master_size
         self.line_width = 3
@@ -911,7 +911,7 @@ class StatusBar:
         self.uniq_rects = []
         self.surf = pg.Surface((master_size[0], master_size[1] + self.line_width * 2), pg.SRCALPHA)
         self.shield_icon = shield_icon
-        self.buff_icons = buff_icons
+        self.buff_icons = buff_icons if buff_icons is not None else []
         
         self.bg_color = colors.get('bg_color', (24, 26, 35))
         self.outline_color = [colors.get('line_color', (165, 175, 185)), colors.get('shield_color', (56, 74, 74))]
@@ -1056,7 +1056,7 @@ class Deck:
               card.set_base(pos=(self.card_posx[temp_index], 960))
               temp_index += 1
 
-    def build(self, screen: pg.surface, input, deltaTime):
+    def build(self, screen: pg.surface, userInput, deltaTime):
         on_drag = False
         mx, my = pg.mouse.get_pos()
         mouse_pos = (mx, my if my < 1060 else 1060)
@@ -1068,9 +1068,9 @@ class Deck:
             feedback = feedback[-1] if len(feedback) else None
         
         for index in [i for i in range(self.card_index, self.card_index + (self.card_hands + self.card_hands_bias)) if i != feedback]:
-            self.cards[index].draw(screen, interact=(False, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
+            self.cards[index].draw(screen, interact=(False, userInput[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
         if feedback is not None:
-            on_drag = self.cards[feedback].draw(screen, interact=(True, input[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
+            on_drag = self.cards[feedback].draw(screen, interact=(True, userInput[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
 
         return on_drag
 
