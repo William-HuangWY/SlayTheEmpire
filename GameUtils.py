@@ -843,9 +843,10 @@ class UI:
                     if self.pressed and not pressed and collid: self.on_click()
                     self.pressed = pressed
                 case 'disable': 
-                    pass
-                  
-            screen.blit(self.icon_, icon_rect.topleft)
+                    self.icon_ = self.icon
+
+            icon_sz = self.icon_.get_size()
+            screen.blit(self.icon_, (self.place_[0] - icon_sz[0] // 2, self.place_[1] - icon_sz[1] // 2))
 
     class Menu:
         def __init__(self, bg_path: str, icon_path: str, icon_slice: tuple[float, float], attr:dict = dict(), eventSystem=None) -> None:
@@ -854,6 +855,7 @@ class UI:
             self.wd, self.ht = self.bg.get_size()
             self.pos = (0, 0)
             self.attr = attr
+            self.curr_scene = 'Initial'
             self.set_deltatime(0)
             
             # Icons
@@ -862,8 +864,8 @@ class UI:
             icons_wd, icons_ht = icons.get_size()
             icon_sz = (icons_wd // icon_slice[0], icons_ht // icon_slice[1])
             
-            for row in range(icon_slice[0]): # Crop Surface
-                  for col in range(icon_slice[1]):
+            for row in range(icon_slice[1]): # Crop Surface
+                  for col in range(icon_slice[0]):
                         top_left_x = col * icon_sz[0]
                         top_left_y = row * icon_sz[1]
                         block_surface = icons.subsurface((top_left_x, top_left_y, icon_sz[0], icon_sz[1]))
@@ -883,13 +885,30 @@ class UI:
                 setting_icon.icon_ = pg.transform.scale(setting_icon.icon, (setting_icon.icon_sz[0] * (1 + shft),
                                                                             setting_icon.icon_sz[1] * (1 + shft)))
                 setting_icon.icon_ = pg.transform.rotate(setting_icon.icon_, setting_icon.attr['angle'])
+            def sway_effect(shft=0, speed = 5, max_sway = 15):
+                if 'sway_time' not in map_icon.attr: map_icon.attr['sway_time'] = 0
+                if 'sway_angle' not in map_icon.attr: map_icon.attr['sway_angle'] = 0
+                if shft == 0: map_icon.attr['sway_time'] = map_icon.attr['sway_angle'] = 0
+                else:
+                    map_icon.attr['sway_time'] += speed * self.attr['deltaTime']
+                    map_icon.attr['sway_angle'] = max_sway * sin(map_icon.attr['sway_time'])
+                
+                map_icon.icon_ = pg.transform.rotate(map_icon.icon, map_icon.attr['sway_angle'])
 
-            setting_icon = UI.Icon(self.icons[0], (1840, 40), dict(), self.pop_setting_window, None, self.eventSys)
+            setting_icon = UI.Icon(self.icons[0], (1845, 40), dict(), self.pop_setting_window, None, self.eventSys)
             setting_icon.play_effect = rotation_effect
             self.rects.append(setting_icon)
+            
+            map_icon = UI.Icon(self.icons[1], (1770, 36), dict(), self.view_map, None, self.eventSys)
+            map_icon.play_effect = sway_effect
+            self.rects.append(map_icon)
 
         def pop_setting_window(self):
             self.eventSys.trigger_event('call_setting', typeset=1)
+
+        def view_map(self):
+            if self.curr_scene == 'MapScene': return
+            self.eventSys.trigger_event('MapScene_See')
 
         def set_deltatime(self, deltaTime: float):
             self.attr['deltaTime'] = deltaTime

@@ -40,11 +40,11 @@ class InitialScene:
         pass
     
     def start_game(self, load_save:bool = False):
-        reload = False
+        reload, entered, status = False, False, pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS'])
         if not load_save and self.has_save:
             confirm = messagebox.askyesno("Confirmation", "Are you sure to abandon last game save ?\n (Reload Is Required)")
             if confirm:
-                columns = pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS']).columns
+                columns = status.columns
                 default_status = ['-1', '1', '-1,0,(0)', '-1,', '0', '', '', '', '', '']
                 self.paths['GAMESTATUS'].execute(f"DELETE FROM GAMESTATUS;")
                 self.paths['GAMESTATUS'].commit()
@@ -52,12 +52,20 @@ class InitialScene:
                 self.paths['GAMESTATUS'].commit()
                 reload = True
             else: return
+        elif self.has_save:
+            room_entered = status['Enter'][0].split(',')
+            room_attrs = {'room_index': room_entered[0], 'event_info': room_entered[-1]}
+            if bool(int(room_attrs['event_info'].strip('()')[0])):
+                self.eventSys.trigger_event('generate_room_scene', **room_attrs)
+                entered = True
         
         self.alpha = 255
         self.eventSys.trigger_event('switch_scene', index='MapScene')
         if reload:
             self.eventSys.trigger_event('game_reload')
             self.eventSys.trigger_event('switch_scene_instant', index='Initial')
+        elif entered:
+            self.eventSys.trigger_event('switch_scene', index='Room')
             
     def quit_game(self):
         self.game_active = False

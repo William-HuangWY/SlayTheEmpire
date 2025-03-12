@@ -1,5 +1,5 @@
 from GameUtils import pg, pd
-from GameUtils import UI, draw_dashed_line
+from GameUtils import UI, draw_dashed_line, outline_surface
 from GameUtils import randint, choices
 
 class MapScene:
@@ -35,8 +35,15 @@ class MapScene:
                 block_surface = pg.transform.scale(block_surface, (watermark_sz[0] * scale, watermark_sz[1] * scale))
                 block_surface.set_alpha(alpha)
                 self.watermarks.append(block_surface)
-                
+        
         # Icons
+        def hover_effect(shft=0):
+            if shft: self.back_button.icon_ = self.back_button.attr['focus_icon']
+            else: self.back_button.icon_ = self.back_button.icon
+        back_button = pg.image.load(self.paths['BackButton']).convert_alpha()
+        self.back_button = UI.Icon(icon=back_button, place=(130, 860), func=self.return_room, eventSystem=self.eventSys,
+                                   attr={'focus_icon': outline_surface(back_button, (255, 220, 155, 200), only_outline=False)})
+        self.back_button.play_effect = hover_effect
         icons = pg.image.load(self.paths['MapIcons']).convert_alpha() # 180*30
         self.icons = []
         
@@ -63,7 +70,8 @@ class MapScene:
         self.register_events()
 
     def register_events(self):
-        pass
+        self.eventSys.register_event_handler('MapScene_See', self.see_map)
+        self.eventSys.register_event_handler('MapScene_Return', self.return_map)
     
     def load_config(self):
         map_status = pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS'])
@@ -156,7 +164,15 @@ class MapScene:
                                                func=self.enter_room, args=[p[2], index], eventSystem=self.eventSys))
         return '\n'.join(map_data)
 
-    def next_map(self):
+    def see_map(self, kwargs: dict):
+        self.enable_click = False
+        self.eventSys.trigger_event('switch_scene_instant', index='MapScene')
+
+    def return_map(self, kwargs: dict):
+        self.enable_click = True
+        self.eventSys.trigger_event('switch_scene_instant', index='MapScene')
+
+    def next_map(self, kwargs: dict):
         next_level = (self.now_level + 1) % 5
         lys, pts = [int(i) for i in pd.read_sql(f"SELECT * FROM GAMEBUILDIN", self.paths['GAMEBUILDIN'])[f"Level_{next_level}"][0].split(',')]
         self.paths['GAMESTATUS'].execute(f"UPDATE GAMESTATUS set Step = '-1';")
@@ -164,7 +180,7 @@ class MapScene:
         self.paths['GAMESTATUS'].execute(f"UPDATE GAMESTATUS set Enter = '-1,0,(0)';")
         self.paths['GAMESTATUS'].execute(f"UPDATE GAMESTATUS SET Map = '{self.generate_pivots(layers=lys, points=pts)}';")
         self.load_config()
-    
+
     def enter_room(self, tp: int, pdex: int):
         room_attrs = {'room_index': tp, 'pivot_index': pdex, 'event_info': '(1)'}
         now_enter_data = ','.join(str(i) for i in room_attrs.values())
@@ -181,7 +197,10 @@ class MapScene:
         room_attrs.pop('pivot_index')
         self.eventSys.trigger_event('generate_room_scene', **room_attrs)
         self.eventSys.trigger_event('switch_scene_instant', index='Room')
-        
+    
+    def return_room(self):
+        self.eventSys.trigger_event('switch_scene_instant', index='Room')
+
     def build(self, userInput, deltaTime):
         '''Build all logic and room icons''' 
         self.menu.set_deltatime(deltaTime)
@@ -200,7 +219,7 @@ class MapScene:
         self.screen.blit(self.bg, (0, 0))
         self.screen.blit(self.watermarks[self.now_level], self.watermark_pos)
         
-        # room icons draw
+        # room route draw
         current_pivot = [pivot for pivot in self.now_pivots if pivot.attr['layer'] == self.now_step and pivot.attr['index'] == int(self.now_enter[1])][0]
         for p in self.now_pivots:
             if p.attr['layer'] < self.now_step: continue
@@ -209,6 +228,7 @@ class MapScene:
             for path in p.attr['paths'][1]: draw_dashed_line(self.screen, p.place, path, thickness=3)
             pg.draw.circle(self.screen, (234, 234, 234), p.place, 4.0)
         
+        # room icons draw
         if self.now_step != -1: self.screen.blit(self.icons[8], (self.start_place[0] -15, self.start_place[1] -15))
         for p in self.now_pivots:
             pivot_state = 'disable'
@@ -219,8 +239,13 @@ class MapScene:
             p.draw(self.screen, state=pivot_state if self.enable_click else 'disable')
             if p == current_pivot and p.attr['selected']: self.screen.blit(self.icons[-1], (p.place[0] -25, p.place[1] -25))
         
+        # Button
+        if not self.enable_click: self.back_button.draw(self.screen)
+
         # Draw Menu
         self.menu.draw(self.screen)
         
     def destroy(self):
+        self.eventSys.cancel_event_handler(event_type='MapScene_See')
+        self.eventSys.cancel_event_handler(event_type='MapScene_Return')
         pass

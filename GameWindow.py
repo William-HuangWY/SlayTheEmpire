@@ -27,7 +27,7 @@ class GameWindow:
         self.paths = paths
         
         # Scenes
-        self.menu = UI.Menu(bg_path=paths['MenuBarBG'], icon_path=paths['MenuIcons'], icon_slice=(1, 1), eventSystem=self.eventSystem)
+        self.menu = UI.Menu(bg_path=paths['MenuBarBG'], icon_path=paths['MenuIcons'], icon_slice=(2, 1), eventSystem=self.eventSystem)
         self.scene = 'Initial'
         self.scenes = self.load_scenes(self.paths)
     
@@ -55,13 +55,13 @@ class GameWindow:
     def switch_scene(self, kwargs: dict):
         self.scene = 'Transition'
         if self.scene in self.scenes and self.scenes[self.scene] is not None: 
-            self.scenes[self.scene].distroy()
+            self.scenes[self.scene].destroy()
             del self.scenes[self.scene]; gc.collect()
         self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 2),
                                                  bg_index=pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS'])['Level'][0])
 
     def switch_scene_instant(self, kwargs: dict):
-        self.scene = kwargs['index']
+        self.scene = self.menu.curr_scene = kwargs['index']
     
     def switch_input_state(self, kwargs: dict):
         match kwargs['state']:

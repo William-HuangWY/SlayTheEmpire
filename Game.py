@@ -48,6 +48,10 @@ GamePaths = {
     
     'TorchSprite': join(directory, sourceGraphFolder, 'TorchSprite.png'),
     'BatSprite': join(directory, sourceGraphFolder, 'BatSprite.png'),
+    
+    # General
+    'BackButton': join(directory, sourceGraphFolder, 'General', 'BackButton.png'),
+    'ForwardButton': join(directory, sourceGraphFolder, 'General', 'ForwardButton.png'),
 }
 
 def OpenTb(table_name, columns, db_name='GameSave.db'):

@@ -70,13 +70,20 @@ class BattleScene:
                         'lifeTime': 1, 'color': choices([(24, 24, 24, 200), (102, 36, 42, 200)])[0],
                         'alpha_shift_rate': randint(-160, -80), 'width': randint(4, 8), 'width_shift_rate': -8,
                         })
-        def outline_effect(shft=0, base_image=None, pos=None):
+        def outline_effect(shft=0, base_image=None, pos=None, color=(245, 245, 255, 200)):
             if shft != 0 and base_image != None and pos != None:
-                self.screen.blit(outline_surface(base_image, (245, 245, 255, 200)), pos)
+                self.screen.blit(outline_surface(base_image, color), pos)
         def none_effect(shft=0):
             pass
-                
+
         self.buttons = []
+        self.buttons_show = {
+            0: True, # exhaustCardIcon
+            1: True, # energeStones
+            2: True, # cardPile
+            3: True, # discardPile
+            4: False, # forwardButton
+        }
         exhaustCardIcon = pg.image.load(self.paths['ExhaustCardIcon']).convert_alpha()
         self.buttons.append(UI.Icon(icon=exhaustCardIcon, attr=dict(), func=None, args=None, eventSystem=self.eventSys,
                                     place=(1820 + exhaustCardIcon.get_size()[0] // 2, 800 + exhaustCardIcon.get_size()[1] // 2)))
@@ -97,7 +104,6 @@ class BattleScene:
                                     place=(30 + card_pile_sz[0] // 2, 885 + card_pile_sz[1] // 2)))
         self.buttons[2].play_effect = lambda **kwargs: outline_effect(shft=kwargs.get('shft', 0), base_image=self.card_pile[self.character_index - 1], pos=(30, 885))
         
-        
         self.discard_pile, discard_piles = list(), pg.image.load(self.paths['DiscardPiles']).convert_alpha()
         discard_pile_sz = (discard_piles.get_size()[0] // 4, discard_piles.get_size()[1] // 1)
         for i in range(4): self.discard_pile.append(discard_piles.subsurface((discard_pile_sz[0] * i, 0, discard_pile_sz[0], discard_pile_sz[1])))
@@ -105,6 +111,10 @@ class BattleScene:
                                     place=(1710 + discard_pile_sz[0] // 2, 915 + discard_pile_sz[1] // 2)))
         self.buttons[3].play_effect = lambda **kwargs: outline_effect(shft=kwargs.get('shft', 0), base_image=self.discard_pile[self.character_index - 1], pos=(1710, 915))
         
+        forward_button = pg.image.load(self.paths['ForwardButton']).convert_alpha()
+        self.buttons.append(UI.Icon(icon=forward_button, attr=dict(), func=self.next_room, eventSystem=self.eventSys, place=(1600, 520)))
+        self.buttons[4].play_effect = lambda **kwargs: outline_effect(shft=kwargs.get('shft', 0), base_image=forward_button, pos=(1460, 475), color=(245, 245, 116, 200))
+
         # Ornamental Sprite ('src', (num: row, col), [init_pos: x, y])
         sprite_mapping = {
             0: ['', (0, 0), [0, 0]],
@@ -190,6 +200,9 @@ class BattleScene:
             case 3: pass
             case 4: pass
     
+    def next_room(self):
+        self.eventSys.trigger_event('MapScene_Return')
+
     def build(self, userInput, deltaTime):
         '''Build all''' 
         # Transparency & DeltaTime sharing
@@ -272,6 +285,7 @@ class BattleScene:
         
         # Buttons
         for btn in self.buttons:
+            if not self.buttons_show[self.buttons.index(btn)]: continue
             btn.draw(self.screen, state='enable')
             
         # temp_rect = pg.Rect(800, 400, 480, 480)
