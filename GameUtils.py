@@ -816,6 +816,7 @@ class UI:
             self.attr['deltaTime'] = deltaTime
 
         def on_click(self):
+            self.icon_ = self.icon
             if self.func is not None:
                 if self.args is not None: self.func(*self.args)
                 else: self.func()
@@ -843,7 +844,7 @@ class UI:
                     if self.pressed and not pressed and collid: self.on_click()
                     self.pressed = pressed
                 case 'disable': 
-                    self.icon_ = self.icon
+                    pass
 
             icon_sz = self.icon_.get_size()
             screen.blit(self.icon_, (self.place_[0] - icon_sz[0] // 2, self.place_[1] - icon_sz[1] // 2))
