@@ -1,5 +1,5 @@
 from GameUtils import pg, gc, UI
-from GameUtils import randint
+from GameUtils import uniform
 
 from EventSystem import *
 from UserInput import *
@@ -57,7 +57,7 @@ class GameWindow:
         if self.scene in self.scenes and self.scenes[self.scene] is not None: 
             self.scenes[self.scene].destroy()
             del self.scenes[self.scene]; gc.collect()
-        self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], randint(1, 2),
+        self.scenes[self.scene] = TransitionAnim(self.screen, self.eventSystem, self.paths, kwargs['index'], uniform(1, 2),
                                                  bg_index=pd.read_sql(f"SELECT * FROM GAMESTATUS", self.paths['GAMESTATUS'])['Level'][0])
 
     def switch_scene_instant(self, kwargs: dict):
