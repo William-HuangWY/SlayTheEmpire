@@ -5,7 +5,7 @@ from GameUtils import outline_surface
 from GameUtils import randint, choices
 
 class BattleScene:
-    def __init__(self, screen: pg.surface, eventSystem, paths, menu, settype: tuple[int, int]):
+    def __init__(self, screen: pg.surface, eventSystem, paths, menu, settype: tuple[int, int, int]):
         '''Characters, Enemy, Card init'''
         self.screen = screen
         self.eventSys = eventSystem
@@ -218,7 +218,7 @@ class BattleScene:
         #     else: self.eventSys.trigger_event('character_action', type='single', motion_dist=100,
         #                                       effect_pos1=(center[0] - (way * length // 2), center[1] + randint(0, length * 3 // 4)),
         #                                       effect_pos2=(center[0] + (way * length // 2), center[1] - randint(0, length * 3 // 4)))
-        if userInput[0] == 1:
+        if userInput[0] == 1 and userInput[1][1] > self.menu.ht:
             # if self.character.alive and not self.character.on_die:
             #     self.eventSys.trigger_event('character_action', type='damaged', damage_value=10)
             # self.eventSys.trigger_event('character_action', type='party', pos=self.enemy_party.get_enemy_pos('pos'))
@@ -260,7 +260,7 @@ class BattleScene:
         self.render(character_on_die)
         
         # Build Deck
-        on_drag = self.deck.build(self.screen, userInput, deltaTime)
+        on_drag = self.deck.build(self.screen, {e_id : enemy.on_focus for e_id, enemy in self.enemy_party.enemies.items()}, userInput, deltaTime)
         if on_drag: self.render_indicators()
 
         # Render Particle

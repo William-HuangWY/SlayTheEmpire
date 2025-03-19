@@ -86,7 +86,7 @@ class GameWindow:
         #     case 7: room_scene = None
             # case 8: room_scene = None # Passed
         
-        self.scenes['Room'] = BattleScene(self.screen, self.eventSystem, self.paths, self.menu, settype=(-1, -1))
+        self.scenes['Room'] = BattleScene(self.screen, self.eventSystem, self.paths, self.menu, settype=(-1, -1, -1))
 
     def set_mouse(self, kwargs: dict = dict()):
         visible = kwargs.get('visible', False)

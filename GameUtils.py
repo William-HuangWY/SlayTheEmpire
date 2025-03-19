@@ -53,8 +53,8 @@ class Parameters:
                 'init': [0] * 5 + [1] * 5 + [2] * 1, # initial deck
                 0: {
                         'rarity': 0,
-                        '-': self.pack_card_info(name='Slash', tp='single-enemy', cost=(1, 0), available=(False, True, True, True), attack=(0, 7)),
-                        '+': self.pack_card_info(name='Slash', tp='single-enemy', cost=(1, 0), available=(False, True, True, True), attack=(0, 10)),
+                        '-': self.pack_card_info(name='Slash', tp='single-enemy', cost=(1, 0), available=(False, True, True, True), attack=(0, 4)),
+                        '+': self.pack_card_info(name='Slash', tp='single-enemy', cost=(1, 0), available=(False, True, True, True), attack=(0, 6)),
                 },
                 1: {
                         'rarity': 0,
@@ -1077,10 +1077,12 @@ class Deck:
               card.set_base(pos=(self.card_posx[temp_index], 960))
               temp_index += 1
 
-    def build(self, screen: pg.surface, userInput, deltaTime):
+    def build(self, screen: pg.surface, focusFuncs: dict, userInput, deltaTime):
         on_drag = False
         mx, my = pg.mouse.get_pos()
         mouse_pos = (mx, my if my < 1060 else 1060)
+        focusing = [idx for idx, f in focusFuncs.items() if f(mouse_pos)] # enemy(id) focusing
+        focusing = focusing[0] if focusing else None
         feedback = [card.interact(mouse_pos) for card in self.cards[self.card_index : self.card_index + (self.card_hands + self.card_hands_bias)]]
         dragging = [index for index, value in enumerate(feedback) if value[1]]
         if len(dragging): feedback = dragging[0]
@@ -1089,9 +1091,9 @@ class Deck:
             feedback = feedback[-1] if len(feedback) else None
         
         for index in [i for i in range(self.card_index, self.card_index + (self.card_hands + self.card_hands_bias)) if i != feedback]:
-            self.cards[index].draw(screen, interact=(False, userInput[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
+            self.cards[index].draw(screen, interact=(False, userInput[0], focusing), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
         if feedback is not None:
-            on_drag = self.cards[feedback].draw(screen, interact=(True, userInput[0]), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
+            on_drag = self.cards[feedback].draw(screen, interact=(True, userInput[0], focusing), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
 
         return on_drag
 
@@ -1102,12 +1104,14 @@ class Deck:
             self.src['bg'] = bg 
             self.src['icon'] = icon
             self.energe_text_shft = (-97, -137)
-            self.set_attr(card_attr['-']) # un-upgraded
+            self.card_attr = card_attr
+            self.set_attr(self.card_attr['-']) # un-upgraded
             self.surf = self.build_surf(bg=self.src['bg'], icon=self.src['icon'])
             self.eventSys = eventSystem
 
-            self.drag = False
-            self.move_pos = position
+            self.drag, self.drag_last = False, False
+            self.pointing, self.pointing_last = False, False
+            self.move_pos = self.pointing_pos = position
             self.set_base(pos=position)
         
         def build_surf(self, bg: pg.surface, icon: pg.surface, energe_cost:int = None, text:str = ''):
@@ -1135,22 +1139,54 @@ class Deck:
         def set_attr(self, attr: dict):
             self.title = attr['name']
             self.energe_cost, self.spirit_cost = attr['cost']
-        
+            
+            tp = attr['type'].split('-')
+            self.target = [i for i in range(3) if attr['available'][1:][i]]
+            self.target_type = {
+                'all': False not in attr['available'],
+                'self-used': tp[1] == 'self',
+                'on-all-enemies': (tp[0] != 'single') and (tp[1] == 'enemy') and (False not in attr['available'][1:]),
+            }
+            self.is_fixed_target = True in self.target_type.values()
+
         def set_base(self, pos: tuple[int, int]):
             self.base_pos = pos
 
-        def on_focus(self, mouse_type: int, mouse_pos:tuple[int, int]):
+        def on_focus(self, mouse_pos:tuple[int, int], mouse_type: int, pointing_idx: int, threshold_y = 775):
             match mouse_type:
                 case 1: self.drag = True
                 case -1: self.drag = False
-            if self.drag: self.move_pos = mouse_pos
-            else: self.move_pos = (self.base_pos[0], self.base_pos[1] - 40)
 
+            if self.drag: # on dragging
+                self.move_pos = mouse_pos
+                if not self.is_fixed_target and mouse_pos[1] < threshold_y: # On Pointer
+                    self.pointing = True
+                    self.pointing_pos = mouse_pos
+                    self.move_pos = (self.base_pos[0], self.base_pos[1] - 60)
+            else: # release
+                if self.drag_last and self.is_fixed_target and mouse_pos[1] < threshold_y: self.execute()
+                elif self.pointing_last and mouse_pos[1] < threshold_y:
+                    # Check Pointing Target
+                    self.eventSys.trigger_event('set_mouse', visible=False, cursor_index=0)
+                    self.execute(pointing_idx)
+                self.move_pos = (self.base_pos[0], self.base_pos[1] - 40)
+                self.pointing_pos = self.base_pos
+                self.pointing = False
+
+            self.drag_last = self.drag
+            self.pointing_last = self.pointing
+            
         def interact(self, mouse_pos: tuple[int, int]):
             return [self.surf.get_rect(center=(self.move_pos[0], self.move_pos[1])).collidepoint(mouse_pos), self.drag]
 
-        def draw(self, screen: pg.surface, interact: tuple[bool, int], mouse_pos:tuple[int, int], deltaTime: float, energe_cost:str = None):
-            # interact: (on_focus, mouse_state)
+        def execute(self, selected_target = None):
+            if self.is_fixed_target: print('execute with fixed target')
+            else:
+                if selected_target is None: print('target is none')
+                else: print(f'we got a target: {selected_target}')
+
+        def draw(self, screen: pg.surface, interact: tuple[bool, int, int], mouse_pos:tuple[int, int], deltaTime: float, energe_cost:str = None):
+            # interact: (on_focus, mouse_state, idx_focusing)
             if self.move_pos != self.base_pos: # Linear Slide Back
                 dx = self.base_pos[0] - self.move_pos[0]
                 dy = self.base_pos[1] - self.move_pos[1]
@@ -1159,7 +1195,16 @@ class Deck:
                 if bool(dx > 0 and self.move_pos[0] > self.base_pos[0]) or bool(dx < 0 and self.move_pos[0] < self.base_pos[0]) or\
                     bool(dy > 0 and self.move_pos[1] > self.base_pos[1]) or bool(dy > 0 and self.move_pos[1] < self.base_pos[1]): self.move_pos = self.base_pos
 
-            if interact[0] or self.drag: self.on_focus(interact[1], mouse_pos)
+            if interact[0] or self.drag:
+                self.on_focus(mouse_pos, interact[1], interact[2])
+            
+            if self.pointing:
+                # print(f"<<POINTING: FROM:{self.move_pos}, TO: {mouse_pos}>>")
+                draw_dashed_line(screen, (self.move_pos[0], self.move_pos[1] - 100), mouse_pos, 
+                                 thickness=8, dash_length=32, gap_length=16, color=(180, 180, 180))
+                # if interact[2] is not None: # red line
+                # else: # grey line
+                pass
             
             if energe_cost is not None and energe_cost != self.energe_cost:
                 self.surf = self.build_surf(self.src['bg'], self.src['icon'], energe_cost, '')
@@ -1469,12 +1514,16 @@ class EnemyParty:
               0: (31, ),
               1: (103, ),
         }
+        hitbox_size = {
+            0: (160, 340),
+            1: (200, 460),
+        }
         position_shift = { # (shft_x, shft_y), (shad_w_shft, shad_h_shft), (shad_shft_x, shad_shft_y), (bar_w_shft, bar_h_shft), (bar_shft_x, bar_shft_y)
               0: ((0, 0), (0, 0), (-84, 120), (-120, 0), (-20, -25)),
               1: ((0, -55), (85, 5), (-135, 185), (20, 0), (-15, -45)),
         }
         self.enemies[self.enemy_id] = self.Enemy(self.enemy_id, sprite, (self.enemy_pos[position_index][0], self.enemy_pos[position_index][1]),
-                                                 inital_status[index], position_shift[index], particleSystem, eventSystem)
+                                                 inital_status[index], hitbox_size[index], position_shift[index], particleSystem, eventSystem)
         self.enemy_id += 1
 
     def set_deltatime(self, deltaTime: float):
@@ -1515,7 +1564,7 @@ class EnemyParty:
             self.enemies = dict()
   
     class Enemy:
-        def __init__(self, id_num: int, sprite: list, position: tuple[float, float], status: tuple, shift:tuple, particleSystem = None, eventSystem = None) -> None:
+        def __init__(self, id_num: int, sprite: list, position: tuple[float, float], status: tuple, measurement: tuple, shift:tuple, particleSystem = None, eventSystem = None) -> None:
             self.id = id_num
             self.sprite = sprite
             self.sprite_sz = sprite[0].get_size()
@@ -1524,6 +1573,7 @@ class EnemyParty:
             self.flipx = self.flipx_base = False
             self.pos = self.base_pos = self.target_pos = (position[0] + shift[0][0], position[1] + shift[0][1])
             self.shad_sz, self.shad_pos, self.shad_shft = (160 + shift[1][0], 40 + shift[1][1]), (self.pos[0] + shift[2][0], self.pos[1] + shift[2][1]), shift[2]
+            self.hitbox = pg.Rect(self.pos[0] - measurement[0] / 2, self.pos[1] - measurement[1] / 2, measurement[0], measurement[1])
             self.shadow = pg.Surface(self.shad_sz, pg.SRCALPHA)
             pg.draw.ellipse(self.shadow, (0, 0, 0, 128), self.shadow.get_rect())
             self.partical_args = []
@@ -1563,6 +1613,9 @@ class EnemyParty:
                     else: pass # blocked
 
             self.statusBar.update_surface()
+        
+        def on_focus(self, mouse_pos: tuple[int, int]):
+            return self.hitbox.collidepoint(mouse_pos)
             
         def draw(self, screen: pg.surface, deltaTime: float):
             enemy_surf = self.sprite[int(self.sprite_index)] if not self.flipx else pg.transform.flip(self.sprite[int(self.sprite_index)], True, False)
@@ -1611,8 +1664,10 @@ class EnemyParty:
                 self.sprite_index = self.sprite_index + self.sprite_rate * deltaTime if self.sprite_index + self.sprite_rate * deltaTime < 3 else 0
                 self.flipx = self.flipx_base
 
+            self.hitbox.center = self.pos
             screen.blit(self.shadow, self.shad_pos)
             screen.blit(enemy_surf, enemy_surf.get_rect(center=self.pos))
+            pg.draw.rect(screen, (255, 0, 0) if self.hitbox.collidepoint(pg.mouse.get_pos()) else (0, 255, 0), self.hitbox, 2)
             self.statusBar.draw(screen)
             return self.alpha > 0
 
