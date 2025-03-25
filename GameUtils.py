@@ -1034,7 +1034,7 @@ class StatusBar:
 
 
 class Deck:
-    def __init__(self, deck_path: str, card_icon_path: str, deck_index: int, cards:list = None, eventSystem = None) -> None:
+    def __init__(self, deck_path: str, card_icon_path: str, deck_index: int, indicator_cursors: tuple, cards:list = None, eventSystem = None) -> None:
         self.cards = []
         
         # Card bg
@@ -1052,6 +1052,12 @@ class Deck:
             for col in range(card_icons_dim[1]):
                 self.card_icons.append(card_icons.subsurface((col * card_icon_sz[0], row * card_icon_sz[1], card_icon_sz[0], card_icon_sz[1])))
         
+        # Indicator
+        self.card_outline = outline_surface(self.cards_bgs[0], (255, 205, 50, 120), width=2)
+        self.card_outline_shft = (-105, -145)
+        self.indicator_cursor = indicator_cursors
+        self.reset_indicator_physics()
+
         # Card Objs
         cards # (all cards' information)
         self.card_index = 0
@@ -1077,7 +1083,23 @@ class Deck:
               card.set_base(pos=(self.card_posx[temp_index], 960))
               temp_index += 1
 
-    def build(self, screen: pg.surface, focusFuncs: dict, userInput, deltaTime):
+    def reset_indicator_physics(self, last_mouse_x:int = 0):
+        self.cursor_angle, self.cursor_max_angle = 0, 65
+        self.cursor_last_x = last_mouse_x
+        self.cursor_offset = (0, -22.5)
+        self.cursor_physics = {
+            'shift_amp': 0.6,
+            'angle_velocity': 0,
+            'damping': 0.98,
+        }
+    
+    def update_indicator_physics(self, position: tuple, deltaTime):
+        target_angle = max(-self.cursor_max_angle, min(self.cursor_max_angle, (position[0] - self.cursor_last_x) * self.cursor_physics['shift_amp']))
+        self.cursor_physics['angle_velocity'] = (self.cursor_physics['angle_velocity'] - deltaTime * sin(radians(self.cursor_angle)) + (target_angle - self.cursor_angle) * deltaTime) * self.cursor_physics['damping']
+        self.cursor_angle = max(-self.cursor_max_angle, min(self.cursor_max_angle, self.cursor_angle + self.cursor_physics['angle_velocity']))
+        self.cursor_last_x = position[0]
+
+    def build(self, screen: pg.surface, focusFuncs: dict, userInput, deltaTime, threshold_y = 780):
         on_drag = False
         mx, my = pg.mouse.get_pos()
         mouse_pos = (mx, my if my < 1060 else 1060)
@@ -1093,8 +1115,19 @@ class Deck:
         for index in [i for i in range(self.card_index, self.card_index + (self.card_hands + self.card_hands_bias)) if i != feedback]:
             self.cards[index].draw(screen, interact=(False, userInput[0], focusing), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
         if feedback is not None:
-            on_drag = self.cards[feedback].draw(screen, interact=(True, userInput[0], focusing), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
-
+            on_drag, on_pointing = self.cards[feedback].draw(screen, interact=(True, userInput[0], focusing), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
+            if on_pointing:
+                self.update_indicator_physics(mouse_pos, deltaTime)
+                rotated_indicator_cursor = pg.transform.rotate(self.indicator_cursor[-1 if focusing is not None else 0], -self.cursor_angle)
+                rad = radians(self.cursor_angle)
+                indicator_cursor_pos = rotated_indicator_cursor.get_rect(center=(mx - self.cursor_offset[0] * cos(rad) + self.cursor_offset[1] * sin(rad),
+                                                                     my - self.cursor_offset[0] * sin(rad) - self.cursor_offset[1] * cos(rad))).topleft
+                screen.blit(rotated_indicator_cursor, indicator_cursor_pos)
+            if my < threshold_y: # blit card outline
+                card_x, card_y = self.cards[feedback].move_pos
+                screen.blit(self.card_outline, (card_x + self.card_outline_shft[0], card_y + self.card_outline_shft[1]))
+            else: self.reset_indicator_physics(mx)
+                
         return on_drag
 
 # { 'type': tp, 'available': available, 'attack': attack, 'defence': defence, 'guardable': guardable, 'buff': buff, 'debuff': debuff }
@@ -1163,12 +1196,12 @@ class Deck:
                     self.pointing = True
                     self.pointing_pos = mouse_pos
                     self.move_pos = (self.base_pos[0], self.base_pos[1] - 60)
+                    self.eventSys.trigger_event('set_mouse', cursor_index=-1)
             else: # release
                 if self.drag_last and self.is_fixed_target and mouse_pos[1] < threshold_y: self.execute()
-                elif self.pointing_last and mouse_pos[1] < threshold_y:
-                    # Check Pointing Target
-                    self.eventSys.trigger_event('set_mouse', visible=False, cursor_index=0)
+                elif self.pointing_last and mouse_pos[1] < threshold_y: # Check Pointing Target
                     self.execute(pointing_idx)
+                self.eventSys.trigger_event('set_mouse', cursor_index=1)
                 self.move_pos = (self.base_pos[0], self.base_pos[1] - 40)
                 self.pointing_pos = self.base_pos
                 self.pointing = False
@@ -1198,19 +1231,13 @@ class Deck:
             if interact[0] or self.drag:
                 self.on_focus(mouse_pos, interact[1], interact[2])
             
-            if self.pointing:
-                # print(f"<<POINTING: FROM:{self.move_pos}, TO: {mouse_pos}>>")
-                draw_dashed_line(screen, (self.move_pos[0], self.move_pos[1] - 100), mouse_pos, 
-                                 thickness=8, dash_length=32, gap_length=16, color=(180, 180, 180))
-                # if interact[2] is not None: # red line
-                # else: # grey line
-                pass
+            if self.pointing: pass # line indicator?
             
             if energe_cost is not None and energe_cost != self.energe_cost:
                 self.surf = self.build_surf(self.src['bg'], self.src['icon'], energe_cost, '')
             screen.blit(self.surf, self.surf.get_rect(center=(self.move_pos)))
 
-            return self.drag
+            return self.drag, self.pointing
 
 class Character:
     def __init__(self, index: int, position: tuple[int, int], status: list,
@@ -1667,7 +1694,7 @@ class EnemyParty:
             self.hitbox.center = self.pos
             screen.blit(self.shadow, self.shad_pos)
             screen.blit(enemy_surf, enemy_surf.get_rect(center=self.pos))
-            pg.draw.rect(screen, (255, 0, 0) if self.hitbox.collidepoint(pg.mouse.get_pos()) else (0, 255, 0), self.hitbox, 2)
+            # pg.draw.rect(screen, (255, 0, 0) if self.hitbox.collidepoint(pg.mouse.get_pos()) else (0, 255, 0), self.hitbox, 2)
             self.statusBar.draw(screen)
             return self.alpha > 0
 

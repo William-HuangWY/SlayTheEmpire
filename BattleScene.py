@@ -57,7 +57,7 @@ class BattleScene:
         
         # Deck
         self.deck = Deck(self.paths[f'Deck{self.character_index}'], self.paths[f'Deck{self.character_index}_Icons'], self.character_index,
-                         cards=None, eventSystem=self.eventSys)
+                         indicator_cursors=(self.battleIcons[1], self.battleIcons[2]), cards=None, eventSystem=self.eventSys)
         
         # User Button Icons
         def particleFountain_effect(shft=0):
@@ -261,7 +261,7 @@ class BattleScene:
         
         # Build Deck
         on_drag = self.deck.build(self.screen, {e_id : enemy.on_focus for e_id, enemy in self.enemy_party.enemies.items()}, userInput, deltaTime)
-        if on_drag: self.render_indicators()
+        # if on_drag: self.render_indicators()
 
         # Render Particle
         self.particleSys.handle_particle(self.screen, deltaTime)
