@@ -45,7 +45,7 @@ class SettingScene:
             self.screen.blit(overlay, (0, 0))
             
         self.close_btn.draw(self.screen, state='enable')
-        self.return_btn.draw(self.screen, state='enable')
+        self.return_btn.draw(self.screen, state='disable')
         
     def ingame_render(self):
         '''render all ingame setting units'''

@@ -60,7 +60,7 @@ class MapScene:
                 self.icons.append(block_surface)
                 
         # Generate random route
-        self.start_place = (240, 580)
+        self.start_place, self.dashline_offest = (240, 580), 0
         buildin_config = pd.read_sql(f"SELECT * FROM GAMEBUILDIN", paths['GAMEBUILDIN'])
         lys, pts = [int(i) for i in buildin_config[f"Level_{int(map_status['Level'][0])}"][0].split(',')]
         pivots_info = self.generate_pivots(layers=lys, points=pts, saved=map_status['Map'][0])
@@ -220,13 +220,18 @@ class MapScene:
         self.screen.blit(self.watermarks[self.now_level], self.watermark_pos)
         
         # room route draw
+        dashline_offset = self.dashline_offest
         current_pivot = [pivot for pivot in self.now_pivots if pivot.attr['layer'] == self.now_step and pivot.attr['index'] == int(self.now_enter[1])][0]
         for p in self.now_pivots:
             if p.attr['layer'] < self.now_step: continue
             elif self.now_step != -1 and p.attr['layer'] == current_pivot.attr['layer']: # current layer
                 pg.draw.line(self.screen, (208, 208, 208), self.start_place, p.place, width=2)
-            for path in p.attr['paths'][1]: draw_dashed_line(self.screen, p.place, path, thickness=3)
+            for path in p.attr['paths'][1]:
+                if self.enable_click and p == current_pivot and p.attr['selected']:
+                    dashline_offset = draw_dashed_line(self.screen, p.place, path, thickness=3, moving=True, deltaTime=p.attr['deltaTime'], offset=self.dashline_offest)
+                else: draw_dashed_line(self.screen, p.place, path, thickness=3)
             pg.draw.circle(self.screen, (234, 234, 234), p.place, 4.0)
+        self.dashline_offest = dashline_offset
         
         # room icons draw
         if self.now_step != -1: self.screen.blit(self.icons[8], (self.start_place[0] -15, self.start_place[1] -15))

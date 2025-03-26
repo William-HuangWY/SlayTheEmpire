@@ -93,7 +93,7 @@ class BattleScene:
         energe_stones_sz = (energe_stones.get_size()[0] // 4, energe_stones.get_size()[1] // 1)
         for i in range(4): energeStones.append(energe_stones.subsurface((energe_stones_sz[0] * i, 0, energe_stones_sz[0], energe_stones_sz[1])))
         self.buttons.append(UI.Icon(icon=energeStones[self.character_index - 1], func=None, eventSystem=self.eventSys,
-                                    attr={'outline_surf': outline_surface(energeStones[self.character_index - 1], (245, 245, 255, 200))},
+                                    # attr={'outline_surf': outline_surface(energeStones[self.character_index - 1], (245, 245, 255, 200))},
                                     place=(30 + energe_stones_sz[0] // 2, 795 + energe_stones_sz[1] // 2)))
         self.buttons[1].play_effect = none_effect
         

@@ -4,21 +4,29 @@ import pandas as pd
 from typing import Callable
 from itertools import repeat
 from math import pi
-from math import radians, sin, cos
+from math import radians, sin, cos, hypot
 from random import randint, choices, uniform, shuffle
 
 def draw_dashed_line(screen: pg.surface, p1: tuple[float, float], p2: tuple[float, float],
-                     color:tuple[int, int, int] = (72, 72, 72), dash_length:int = 10, gap_length:int = 10, thickness:int = 1):
+                     color:tuple[int, int, int] = (72, 72, 72),
+                     dash_length:int = 10, gap_length:int = 10, thickness:int = 1,
+                     moving:bool = False, deltaTime:float = 0, speed:float = 30, offset:float = 0):
     x, y = p1
     dx, dy = p2[0] - x, p2[1] - y
-    d, shft = (dx ** 2 + dy ** 2) ** 0.5, 1
-    interval = (dash_length / d, gap_length / d)
-
-    for i in range(int(d / (dash_length + gap_length)) * 2):
-        if (i + shft) % 2 == 0:
-             pg.draw.line(screen, color, (x, y), (x + dx * interval[0], y + dy * interval[0]), width=thickness)
-             x += dx * interval[0]; y += dy * interval[0]
-        else: x += dx * interval[1]; y += dy * interval[1]
+    d = hypot(dx, dy)
+    norm_dx, norm_dy = dx / d, dy / d
+    if d == 0: return offset    
+    elif moving: offset = (offset + speed * deltaTime) % (dash_length + gap_length)
+    
+    curr_x, curr_y = x + norm_dx * offset, y + norm_dy * offset
+    while True:
+        end_x, end_y = curr_x + norm_dx * dash_length, curr_y + norm_dy * dash_length
+        if hypot(end_x - x, end_y - y) > d: break
+        pg.draw.line(screen, color, (curr_x, curr_y), (end_x, end_y), width=thickness)
+        curr_x, curr_y = end_x + norm_dx * gap_length, end_y + norm_dy * gap_length
+        if hypot(curr_x - x, curr_y - y) > d: break
+    
+    return offset
 
 def outline_surface(surface: pg.Surface, color: tuple, fill:bool = False, only_outline:bool = True, width:int = 4):
     '''Target on opaque pixels of the surface'''
@@ -1192,11 +1200,11 @@ class Deck:
 
             if self.drag: # on dragging
                 self.move_pos = mouse_pos
+                self.eventSys.trigger_event('set_mouse', cursor_index=-1)
                 if not self.is_fixed_target and mouse_pos[1] < threshold_y: # On Pointer
                     self.pointing = True
                     self.pointing_pos = mouse_pos
                     self.move_pos = (self.base_pos[0], self.base_pos[1] - 60)
-                    self.eventSys.trigger_event('set_mouse', cursor_index=-1)
             else: # release
                 if self.drag_last and self.is_fixed_target and mouse_pos[1] < threshold_y: self.execute()
                 elif self.pointing_last and mouse_pos[1] < threshold_y: # Check Pointing Target
