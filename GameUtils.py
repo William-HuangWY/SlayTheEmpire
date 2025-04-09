@@ -1107,6 +1107,9 @@ class Deck:
         self.cursor_angle = max(-self.cursor_max_angle, min(self.cursor_max_angle, self.cursor_angle + self.cursor_physics['angle_velocity']))
         self.cursor_last_x = position[0]
 
+    def draw_pointing_indicator(self, p0: tuple[int, int], p3: tuple[int, int]):
+        pass
+
     def build(self, screen: pg.surface, focusFuncs: dict, userInput, deltaTime, threshold_y = 780):
         on_drag = False
         mx, my = pg.mouse.get_pos()
@@ -1125,6 +1128,8 @@ class Deck:
         if feedback is not None:
             on_drag, on_pointing = self.cards[feedback].draw(screen, interact=(True, userInput[0], focusing), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
             if on_pointing:
+                card_bx, card_by = self.cards[feedback].base_pos
+                self.draw_pointing_indicator((card_bx, card_by - 180), (mx, my))
                 self.update_indicator_physics(mouse_pos, deltaTime)
                 rotated_indicator_cursor = pg.transform.rotate(self.indicator_cursor[-1 if focusing is not None else 0], -self.cursor_angle)
                 rad = radians(self.cursor_angle)
@@ -1709,15 +1714,32 @@ class EnemyParty:
 class ParticleSystem:
     def __init__(self) -> None:
         self.particles = []
+        self.background_particles = []
+        self.delta_time = 0
     
+    def set_deltatime(self, deltaTime: float):
+        self.delta_time = deltaTime
+
     def create(self, kwargs: dict):
         self.particles.append(self.Particle(**kwargs))
     
-    def handle_particle(self, screen, deltaTime):
+    def create_background(self, kwargs: dict):
+        self.background_particles.append(self.Particle(**kwargs))
+    
+    def handle_particle(self, screen):
         deleted = False
         for particle in self.particles[:]: 
-            if not particle.draw(screen, deltaTime):
+            if not particle.draw(screen, self.delta_time):
                 self.particles.remove(particle)
+                deleted = True
+                del particle
+        if deleted: gc.collect()
+        
+    def handle_background_particle(self, screen):
+        deleted = False
+        for particle in self.background_particles[:]: 
+            if not particle.draw(screen, self.delta_time):
+                self.background_particles.remove(particle)
                 deleted = True
                 del particle
         if deleted: gc.collect()

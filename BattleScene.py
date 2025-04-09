@@ -179,7 +179,7 @@ class BattleScene:
                         self.sprite[1] = 5.0 if self.sprite[1] + deltaTime * 15 >= 9.0 else self.sprite[1] + deltaTime * 15
                         self.sprite_attr[1][2] = 255
                         for _ in range(randint(1, 4)):
-                            self.particleSys.create({
+                            self.particleSys.create_background({
                                 'type': 'square',
                                 'position': (self.sprite[2][0] + self.sprite_sz[0] // 2, self.sprite[2][1] + self.sprite_sz[1] // 2),
                                 'position_shift_rate': (randint(30, 100), randint(-50, 50)),
@@ -210,6 +210,7 @@ class BattleScene:
         self.alpha = self.alpha if self.alpha >= 0 else 0 
         self.menu.set_deltatime(deltaTime)
         self.enemy_party.set_deltatime(deltaTime)
+        self.particleSys.set_deltatime(deltaTime)
         
         # Handle Input
         # if userInput[0] == 1:
@@ -264,7 +265,7 @@ class BattleScene:
         # if on_drag: self.render_indicators()
 
         # Render Particle
-        self.particleSys.handle_particle(self.screen, deltaTime)
+        self.particleSys.handle_particle(self.screen)
         
         # Overlay
         self.overlay.fill((0, 0, 0, self.alpha))
@@ -277,6 +278,7 @@ class BattleScene:
         self.screen.fill((0, 0, 0, 255))
         self.screen.blit(self.bg, next(self.bg_shft))
         self.screen.blit(self.sprite[0][int(self.sprite[1])], self.sprite[2])
+        self.particleSys.handle_background_particle(self.screen)
         
         # Character & Enemy
         self.enemy_party.render(self.screen)
