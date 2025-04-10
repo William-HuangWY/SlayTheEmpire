@@ -4,7 +4,7 @@ import pandas as pd
 from typing import Callable
 from itertools import repeat
 from math import pi
-from math import radians, sin, cos, hypot
+from math import radians, sin, cos, hypot, atan2, degrees
 from random import randint, choices, uniform, shuffle
 
 def draw_dashed_line(screen: pg.surface, p1: tuple[float, float], p2: tuple[float, float],
@@ -1042,7 +1042,9 @@ class StatusBar:
 
 
 class Deck:
-    def __init__(self, deck_path: str, card_icon_path: str, deck_index: int, indicator_cursors: tuple, cards:list = None, eventSystem = None) -> None:
+    def __init__(self, deck_path: str, card_icon_path: str, deck_index: int,
+                 indicator_cursors: tuple, indicator_nodes: tuple,
+                 cards:list = None, eventSystem = None) -> None:
         self.cards = []
         
         # Card bg
@@ -1063,7 +1065,7 @@ class Deck:
         # Indicator
         self.card_outline = outline_surface(self.cards_bgs[0], (255, 205, 50, 120), width=2)
         self.card_outline_shft = (-105, -145)
-        self.indicator_cursor = indicator_cursors
+        self.indicator_cursor, self.indicator_nodes = indicator_cursors, indicator_nodes
         self.reset_indicator_physics()
 
         # Card Objs
@@ -1092,7 +1094,7 @@ class Deck:
               temp_index += 1
 
     def reset_indicator_physics(self, last_mouse_x:int = 0):
-        self.cursor_angle, self.cursor_max_angle = 0, 65
+        self.cursor_angle, self.cursor_max_angle = 0, 35
         self.cursor_last_x = last_mouse_x
         self.cursor_offset = (0, -22.5)
         self.cursor_physics = {
@@ -1107,8 +1109,18 @@ class Deck:
         self.cursor_angle = max(-self.cursor_max_angle, min(self.cursor_max_angle, self.cursor_angle + self.cursor_physics['angle_velocity']))
         self.cursor_last_x = position[0]
 
-    def draw_pointing_indicator(self, p0: tuple[int, int], p3: tuple[int, int]):
-        pass
+    def draw_pointing_indicator(self, screen: pg.surface, p0: tuple[int, int], p3: tuple[int, int], node_type: int,
+                                weight: float = 0.4, shift: float = 280, num_points:int = 61, node_gap:int = 3):
+        p1 = (p0[0] + (p3[0] - p0[0]) * weight, p0[1] + (p3[1] - p0[1]) * weight + shift)
+        p2 = (p3[0] - (p3[0] - p0[0]) * weight, p3[1] + shift)
+        for t in range(0, num_points + 1, node_gap):
+            t /= num_points
+            pt = ((1-t)**3 * p0[0] + 3 * (1-t)**2 * t * p1[0] + 3 * (1-t) * t**2 * p2[0] + t**3 * p3[0],
+                  (1-t)**3 * p0[1] + 3 * (1-t)**2 * t * p1[1] + 3 * (1-t) * t**2 * p2[1] + t**3 * p3[1])
+            angle = atan2(3 * (1 - t)**2 * (p1[1] - p0[1]) + 6 * (1 - t) * t * (p2[1] - p1[1]) + 3 * t**2 * (p3[1] - p2[1]),
+                          3 * (1 - t)**2 * (p1[0] - p0[0]) + 6 * (1 - t) * t * (p2[0] - p1[0]) + 3 * t**2 * (p3[0] - p2[0]))
+            rotated_indicator_node = pg.transform.rotate(self.indicator_nodes[node_type], -90 - degrees(angle))
+            screen.blit(rotated_indicator_node, rotated_indicator_node.get_rect(center=pt))
 
     def build(self, screen: pg.surface, focusFuncs: dict, userInput, deltaTime, threshold_y = 780):
         on_drag = False
@@ -1127,19 +1139,20 @@ class Deck:
             self.cards[index].draw(screen, interact=(False, userInput[0], focusing), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
         if feedback is not None:
             on_drag, on_pointing = self.cards[feedback].draw(screen, interact=(True, userInput[0], focusing), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
-            if on_pointing:
-                card_bx, card_by = self.cards[feedback].base_pos
-                self.draw_pointing_indicator((card_bx, card_by - 180), (mx, my))
-                self.update_indicator_physics(mouse_pos, deltaTime)
-                rotated_indicator_cursor = pg.transform.rotate(self.indicator_cursor[-1 if focusing is not None else 0], -self.cursor_angle)
-                rad = radians(self.cursor_angle)
-                indicator_cursor_pos = rotated_indicator_cursor.get_rect(center=(mx - self.cursor_offset[0] * cos(rad) + self.cursor_offset[1] * sin(rad),
-                                                                     my - self.cursor_offset[0] * sin(rad) - self.cursor_offset[1] * cos(rad))).topleft
-                screen.blit(rotated_indicator_cursor, indicator_cursor_pos)
             if my < threshold_y: # blit card outline
                 card_x, card_y = self.cards[feedback].move_pos
                 screen.blit(self.card_outline, (card_x + self.card_outline_shft[0], card_y + self.card_outline_shft[1]))
             else: self.reset_indicator_physics(mx)
+            if on_pointing:
+                card_x, card_y = self.cards[feedback].base_pos
+                self.update_indicator_physics(mouse_pos, deltaTime)
+                rad, is_focusing = radians(self.cursor_angle), int(focusing is not None)
+                rotated_indicator_cursor = pg.transform.rotate(self.indicator_cursor[is_focusing], -self.cursor_angle)
+                rotated_indicator_cursor_rect = rotated_indicator_cursor.get_rect(center=(mx - self.cursor_offset[0] * cos(rad) + self.cursor_offset[1] * sin(rad),
+                                                                                          my - self.cursor_offset[0] * sin(rad) - self.cursor_offset[1] * cos(rad)))
+                self.draw_pointing_indicator(screen, (card_x, card_y - 40), (rotated_indicator_cursor_rect.centerx - 45 * sin(rad),
+                                                                             rotated_indicator_cursor_rect.centery + 45 * cos(rad)), is_focusing)
+                screen.blit(rotated_indicator_cursor, rotated_indicator_cursor_rect.topleft)
                 
         return on_drag
 
@@ -1210,6 +1223,7 @@ class Deck:
                     self.pointing = True
                     self.pointing_pos = mouse_pos
                     self.move_pos = (self.base_pos[0], self.base_pos[1] - 60)
+                else: self.pointing = False
             else: # release
                 if self.drag_last and self.is_fixed_target and mouse_pos[1] < threshold_y: self.execute()
                 elif self.pointing_last and mouse_pos[1] < threshold_y: # Check Pointing Target
@@ -1243,8 +1257,6 @@ class Deck:
 
             if interact[0] or self.drag:
                 self.on_focus(mouse_pos, interact[1], interact[2])
-            
-            if self.pointing: pass # line indicator?
             
             if energe_cost is not None and energe_cost != self.energe_cost:
                 self.surf = self.build_surf(self.src['bg'], self.src['icon'], energe_cost, '')

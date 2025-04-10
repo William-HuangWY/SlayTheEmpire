@@ -57,7 +57,8 @@ class BattleScene:
         
         # Deck
         self.deck = Deck(self.paths[f'Deck{self.character_index}'], self.paths[f'Deck{self.character_index}_Icons'], self.character_index,
-                         indicator_cursors=(self.battleIcons[1], self.battleIcons[2]), cards=None, eventSystem=self.eventSys)
+                         indicator_cursors=(self.battleIcons[1], self.battleIcons[2]), indicator_nodes=(self.battleIcons[3], self.battleIcons[4]),
+                         cards=None, eventSystem=self.eventSys)
         
         # User Button Icons
         def particleFountain_effect(shft=0):
