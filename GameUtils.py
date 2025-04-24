@@ -1122,6 +1122,10 @@ class Deck:
             rotated_indicator_node = pg.transform.rotate(self.indicator_nodes[node_type], -90 - degrees(angle))
             screen.blit(rotated_indicator_node, rotated_indicator_node.get_rect(center=pt))
 
+    def draw_card_outline(self, screen: pg.surface, position: tuple[int, int]):
+        screen.blit(self.card_outline, (position[0] + self.card_outline_shft[0],
+                                        position[1] + self.card_outline_shft[1]))
+    
     def build(self, screen: pg.surface, focusFuncs: dict, userInput, deltaTime, threshold_y = 780):
         on_drag = False
         mx, my = pg.mouse.get_pos()
@@ -1140,13 +1144,13 @@ class Deck:
         if feedback is not None:
             on_drag, on_pointing = self.cards[feedback].draw(screen, interact=(True, userInput[0], focusing), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
             if my < threshold_y: # blit card outline
-                card_x, card_y = self.cards[feedback].move_pos
-                screen.blit(self.card_outline, (card_x + self.card_outline_shft[0], card_y + self.card_outline_shft[1]))
+                if self.cards[feedback].is_fixed_target: self.draw_card_outline(screen, self.cards[feedback].move_pos)
             else: self.reset_indicator_physics(mx)
             if on_pointing:
                 card_x, card_y = self.cards[feedback].base_pos
                 self.update_indicator_physics(mouse_pos, deltaTime)
                 rad, is_focusing = radians(self.cursor_angle), int(focusing is not None)
+                if is_focusing: self.draw_card_outline(screen, self.cards[feedback].move_pos)
                 rotated_indicator_cursor = pg.transform.rotate(self.indicator_cursor[is_focusing], -self.cursor_angle)
                 rotated_indicator_cursor_rect = rotated_indicator_cursor.get_rect(center=(mx - self.cursor_offset[0] * cos(rad) + self.cursor_offset[1] * sin(rad),
                                                                                           my - self.cursor_offset[0] * sin(rad) - self.cursor_offset[1] * cos(rad)))
