@@ -58,7 +58,7 @@ class BattleScene:
         # Deck
         self.deck = Deck(self.paths[f'Deck{self.character_index}'], self.paths[f'Deck{self.character_index}_Icons'], self.character_index,
                          indicator_cursors=(self.battleIcons[1], self.battleIcons[2]), indicator_nodes=(self.battleIcons[3], self.battleIcons[4]),
-                         cards=None, eventSystem=self.eventSys)
+                         character_status_check=self.character.statusBar.get_status, cards=None, eventSystem=self.eventSys)
         
         # User Button Icons
         def particleFountain_effect(shft=0):
@@ -214,18 +214,13 @@ class BattleScene:
         self.particleSys.set_deltatime(deltaTime)
         
         # Handle Input
-        # if userInput[0] == 1:
-        #     center, length, way = (1000, 600), 240, 1 if randint(0, 1) else -1
-        #     if userInput[1][0] >= 960: self.eventSys.trigger_event('character_action', type='ultimate', dest=userInput[1])
-        #     else: self.eventSys.trigger_event('character_action', type='single', motion_dist=100,
-        #                                       effect_pos1=(center[0] - (way * length // 2), center[1] + randint(0, length * 3 // 4)),
-        #                                       effect_pos2=(center[0] + (way * length // 2), center[1] - randint(0, length * 3 // 4)))
         if userInput[0] == 1 and userInput[1][1] > self.menu.ht:
             # if self.character.alive and not self.character.on_die:
             #     self.eventSys.trigger_event('character_action', type='damaged', damage_value=10)
-            # self.eventSys.trigger_event('character_action', type='party', pos=self.enemy_party.get_enemy_pos('pos'))
+            # self.eventSys.trigger_event('character_action', type='enemy-party', pos=self.enemy_party.get_enemy_pos('pos'))
             # self.eventSys.trigger_event('enemy_0_action', type='single', times=2)
             # self.eventSys.trigger_event('enemy_0_action', type='damaged', damage_value=10)
+            # self.eventSys.trigger_event('enemy_0_action', type='self-defence', defence_value=9)
             #'''
             for _ in range(randint(10, 20)):
                 self.particleSys.create({
@@ -257,7 +252,7 @@ class BattleScene:
         self.handle_effect(userInput, deltaTime)
 
         # Render Scene Units
-        character_on_animate, character_on_die = self.character.handle_sprite_index(deltaTime) # handle character sprite index
+        character_on_animate, character_on_die = self.character.handle_action(deltaTime) # handle character sprite index
         if character_on_animate: userInput = (-1, None) # release cursor focus
         self.render(character_on_die)
         

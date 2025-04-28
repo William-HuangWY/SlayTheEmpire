@@ -964,6 +964,11 @@ class StatusBar:
     def get_status(self, kw:str = None):
         if kw is not None: return self.status[kw]
         else: return self.status
+    
+    def update_status(self, kw:str = None, value = None, status:dict = None):
+        if kw is not None: self.status[kw] = value
+        elif status is not None: self.status = status
+        else: pass
 
     def draw_background(self, b_color: tuple[int, int, int], sz_x: int, sz_y: int, uniq: bool, divide_sz: int = 4):
         pg.draw.rect(self.surf, b_color, pg.Rect((self.line_width, self.line_width), (self.line_width + self.padx, (sz_y * 2) // 3)))
@@ -1043,7 +1048,7 @@ class StatusBar:
 
 class Deck:
     def __init__(self, deck_path: str, card_icon_path: str, deck_index: int,
-                 indicator_cursors: tuple, indicator_nodes: tuple,
+                 indicator_cursors: tuple, indicator_nodes: tuple, character_status_check: Callable[..., None],
                  cards:list = None, eventSystem = None) -> None:
         self.cards = []
         
@@ -1074,8 +1079,12 @@ class Deck:
         self.card_hands = 6
         self.card_hands_bias = 0
         self.card_hands_max = 9
+        self.character_status_check = character_status_check
 
-        self.cards = [self.Card(self.cards_bgs[Parameters().deck[1][i]['rarity']], self.card_icons[i], position=(240, 960), card_attr=Parameters().deck[1][i], eventSystem=eventSystem)
+        self.cards = [self.Card(self.cards_bgs[Parameters().deck[1][i]['rarity']],
+                                self.card_icons[i], position=(240, 960),
+                                card_attr=Parameters().deck[1][i],
+                                get_master_status=character_status_check,eventSystem=eventSystem)
                       for i in Parameters().deck[1]['init']]
         shuffle(self.cards)
         self.calulate_card_posx()
@@ -1130,7 +1139,7 @@ class Deck:
         on_drag = False
         mx, my = pg.mouse.get_pos()
         mouse_pos = (mx, my if my < 1060 else 1060)
-        focusing = [idx for idx, f in focusFuncs.items() if f(mouse_pos)] # enemy(id) focusing
+        focusing = [(idx, *f(mouse_pos)) for idx, f in focusFuncs.items()]; focusing = [[item[0], item[2], item[3]] for item in focusing if item[1]]
         focusing = focusing[0] if focusing else None
         feedback = [card.interact(mouse_pos) for card in self.cards[self.card_index : self.card_index + (self.card_hands + self.card_hands_bias)]]
         dragging = [index for index, value in enumerate(feedback) if value[1]]
@@ -1160,14 +1169,14 @@ class Deck:
                 
         return on_drag
 
-# { 'type': tp, 'available': available, 'attack': attack, 'defence': defence, 'guardable': guardable, 'buff': buff, 'debuff': debuff }
     class Card:
-        def __init__(self, bg: pg.surface, icon: pg.surface, position: tuple[int, int], card_attr: dict, eventSystem = None) -> None:
+        def __init__(self, bg: pg.surface, icon: pg.surface, position: tuple[int, int], card_attr: dict, get_master_status: Callable[..., None], eventSystem = None) -> None:
             self.src = dict()
             self.src['bg'] = bg 
             self.src['icon'] = icon
             self.energe_text_shft = (-97, -137)
             self.card_attr = card_attr
+            self.get_vars = get_master_status
             self.set_attr(self.card_attr['-']) # un-upgraded
             self.surf = self.build_surf(bg=self.src['bg'], icon=self.src['icon'])
             self.eventSys = eventSystem
@@ -1202,7 +1211,24 @@ class Deck:
         def set_attr(self, attr: dict):
             self.title = attr['name']
             self.energe_cost, self.spirit_cost = attr['cost']
-            
+            self.attack =  {
+                'self': attr['attack'][0],
+                'target': attr['attack'][1],
+                'guardable': attr['guardable'],
+            }
+            self.defence = {
+                'self': attr['defence'][0],
+                'target': attr['defence'][1],
+            }
+            self.buff = {
+                'self': attr['buff'][0],
+                'target': attr['buff'][1],
+            }
+            self.debuff = {
+                'self': attr['debuff'][0],
+                'target': attr['debuff'][1],
+            }
+
             tp = attr['type'].split('-')
             self.target = [i for i in range(3) if attr['available'][1:][i]]
             self.target_type = {
@@ -1215,7 +1241,7 @@ class Deck:
         def set_base(self, pos: tuple[int, int]):
             self.base_pos = pos
 
-        def on_focus(self, mouse_pos:tuple[int, int], mouse_type: int, pointing_idx: int, threshold_y = 775):
+        def on_focus(self, mouse_pos:tuple[int, int], mouse_type: int, pointing_idx: int, pointing_pos: tuple[int, int], pointing_residual:int = 99999, threshold_y:int = 775):
             match mouse_type:
                 case 1: self.drag = True
                 case -1: self.drag = False
@@ -1231,7 +1257,7 @@ class Deck:
             else: # release
                 if self.drag_last and self.is_fixed_target and mouse_pos[1] < threshold_y: self.execute()
                 elif self.pointing_last and mouse_pos[1] < threshold_y: # Check Pointing Target
-                    self.execute(pointing_idx)
+                    self.execute(pointing_idx, pointing_pos, pointing_residual)
                 self.eventSys.trigger_event('set_mouse', cursor_index=1)
                 self.move_pos = (self.base_pos[0], self.base_pos[1] - 40)
                 self.pointing_pos = self.base_pos
@@ -1243,13 +1269,26 @@ class Deck:
         def interact(self, mouse_pos: tuple[int, int]):
             return [self.surf.get_rect(center=(self.move_pos[0], self.move_pos[1])).collidepoint(mouse_pos), self.drag]
 
-        def execute(self, selected_target = None):
-            if self.is_fixed_target: print('execute with fixed target')
-            else:
-                if selected_target is None: print('target is none')
-                else: print(f'we got a target: {selected_target}')
+        def execute(self, selected_target:int = None, target_pos:tuple = None, threshold_damage:int = 0):
+            if self.is_fixed_target:
+                print('execute with fixed target:', self.target_type)
+                return
+            if selected_target is not None:
+                if self.attack['target'] != 0:
+                    damage_deal = (self.attack['target'] + self.get_vars('attack_bias')) * self.get_vars('attack_scaling')
+                    if self.title.startswith('Slash') and threshold_damage != 0 and damage_deal >= threshold_damage:
+                        self.eventSys.trigger_event('character_action', type='ultimate', enemy_id=selected_target, dest=(target_pos[0] - 240, target_pos[1][1] - 180))
+                    else:
+                        length, way = 240, 1 if randint(0, 1) else -1
+                        self.eventSys.trigger_event('character_action', type='single', motion_dist=100,
+                                                    guardable=self.attack['guardable'], enemy_id=selected_target, attack_value=self.attack['target'],
+                                                    effect_pos1=(target_pos[0] - (way * length // 2), target_pos[1][0] + randint(0, length * 3 // 4)),
+                                                    effect_pos2=(target_pos[0] + (way * length // 2), target_pos[1][0] - randint(0, length * 3 // 4)),)
+                else: # non-attack effect against enemy
+                    pass
+                        
 
-        def draw(self, screen: pg.surface, interact: tuple[bool, int, int], mouse_pos:tuple[int, int], deltaTime: float, energe_cost:str = None):
+        def draw(self, screen: pg.surface, interact: tuple[bool, int, list], mouse_pos:tuple[int, int], deltaTime: float, energe_cost:str = None):
             # interact: (on_focus, mouse_state, idx_focusing)
             if self.move_pos != self.base_pos: # Linear Slide Back
                 dx = self.base_pos[0] - self.move_pos[0]
@@ -1260,7 +1299,7 @@ class Deck:
                     bool(dy > 0 and self.move_pos[1] > self.base_pos[1]) or bool(dy > 0 and self.move_pos[1] < self.base_pos[1]): self.move_pos = self.base_pos
 
             if interact[0] or self.drag:
-                self.on_focus(mouse_pos, interact[1], interact[2])
+                self.on_focus(mouse_pos, interact[1], *(interact[2] if interact[2] else [None] * 2))
             
             if energe_cost is not None and energe_cost != self.energe_cost:
                 self.surf = self.build_surf(self.src['bg'], self.src['icon'], energe_cost, '')
@@ -1310,19 +1349,30 @@ class Character:
                                    is_character=True, shield_icon=icons.get('shield_icon', None))
         self.statusBar_hide = False
         
-        self.partical_args = []
+        self.action_args = []
         self.on_single_action, self.on_strengthen, self.on_ultimate_action, self.on_party_action = False, False, False, False
         self.on_hurt, self.on_die = False,  False
         
         self.particleSys, self.eventSys = particleSystem, eventSystem
         self.eventSys.register_event_handler('character_action', self.trigger_action)
 
-    def animate(self):
-        
-        pass
+    def caculate_action(self, args: dict, effect: dict = None):
+        '''action value scaling and bias'''
+        if args.get('attack_value', 0) != 0: # (attack_value)
+            args['attack_value'] += self.statusBar.get_status('attack_bias')
+            args['attack_value'] *= self.statusBar.get_status('attack_scaling')
+            args['attack_value'] = int(args['attack_value'] + 0.5)
+
+        if args.get('defence_value', 0) != 0: # (defence_value)
+            args['defence_value'] += self.statusBar.get_status('defence_bias')
+            args['defence_value'] *= self.statusBar.get_status('defence_scaling')
+            args['defence_value'] = int(args['defence_value'] + 0.5)
+
+        return args
     
     def trigger_action(self, kwargs: dict):
-        self.partical_args = []
+        self.action_args = []
+        kwargs = self.caculate_action(kwargs, effect=None)
         match kwargs['type']:
             case 'single': #Attack/Debuff
                 self.on_single_action = True
@@ -1331,42 +1381,52 @@ class Character:
                 self.flipx = False if kwargs.get('motion_dist', 100) > 0 else True
                 dx1, dy1 = kwargs.get('effect_pos1', (0, 0)); dx2, dy2 = kwargs.get('effect_pos2', (0, 0)); 
                 dist = ((dx2 - dx1) ** 2 + (dy2 - dy1) ** 2) ** 0.5; dist = dist if dist != 0 else 1
-                self.partical_args = [(dx1, dy1), ((dx1 + dx2) / 2, (dy1 + dy2) / 2), (dx2, dy2), ((dx2 - dx1) / dist, (dy2 - dy1) / dist), # pos1, mid, pos2, vector
+                self.action_args = [(dx1, dy1), ((dx1 + dx2) / 2, (dy1 + dy2) / 2), (dx2, dy2), ((dx2 - dx1) / dist, (dy2 - dy1) / dist), # pos1, mid, pos2, vector
                                       kwargs.get('effect_speed', 500), 1, kwargs.get('effect_acclerate', 100), kwargs.get('effect_width_rate', 50), dist, False] # spd, w_rate, spd_arg, w_rate_arg, origin_dist, done
-            case 'strengthen': #Buff
-                self.on_strengthen = True
-                self.partical_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
+                self.eventSys.trigger_event(f"enemy_{kwargs['enemy_id']}_action", type='damaged', damage_value=kwargs.get('attack_value', 0), on_hp=not kwargs.get('guardable', True))
+                # debuffing
             case 'ultimate': #Kill
                 self.on_ultimate_action = True
                 self.shadow_on_follow = False
                 self.statusBar_hide = True
                 self.target_pos = kwargs['dest']
                 self.flipx = False if kwargs['dest'][0] > self.pos[0] else True
-                self.partical_args = [-40, 85, [1, 1], 260] # start_angle, end_angle, (width, sign), radius
-            case 'party': # Attack/Debuff
+                self.action_args = [-40, 85, [1, 1], 260, kwargs['enemy_id']] # start_angle, end_angle, (width, sign), radius, enemy_id
+            case 'self-defence': #Defence
+                self.statusBar.shield_point += kwargs.get('defence_value')
+            case 'self-strengthen': #Buff
+                self.on_strengthen = True
+                if kwargs.get('strengthen_animation', True):
+                    self.action_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
+                # buffing
+            case 'enemy-party': # Attack (Debuff ?)
                 self.on_party_action = True
                 self.sprite_index = 9
                 match self.search_index:
-                    case 1: self.partical_args = [kwargs.get('pos', []),]
+                    case 1: self.action_args = [kwargs.get('pos', []) if kwargs.get('attack_value', 0) != 0 else [],]
                     case 2: pass
                     # ...
             case 'damaged': #DamageTaken/DamageBlocked
                 damage_value = abs(kwargs.get('damage_value', 0))
-                kwargs['damage_value'] = damage_value - (self.statusBar.shield_point if self.statusBar.shield_point <= damage_value else damage_value)
-                self.statusBar.shield_point -= (damage_value if damage_value <= self.statusBar.shield_point else self.statusBar.shield_point)
-                self.statusBar.health_point -= (kwargs['damage_value'] if kwargs['damage_value'] <= self.statusBar.health_point else self.statusBar.health_point)
-                
+                if not kwargs.get('on_hp', False):
+                    kwargs['damage_value'] = damage_value - (self.statusBar.shield_point if self.statusBar.shield_point <= damage_value else damage_value)
+                    self.statusBar.shield_point -= (damage_value if damage_value <= self.statusBar.shield_point else self.statusBar.shield_point)
+                    self.statusBar.health_point -= (kwargs['damage_value'] if kwargs['damage_value'] <= self.statusBar.health_point else self.statusBar.health_point)
+                else: self.statusBar.health_point -= damage_value
+
                 if self.statusBar.health_point <= 0: # die
                     self.on_die = True
-                    self.partical_args = [0, *self.fill_surf.get_size()]
+                    self.action_args = [0, *self.fill_surf.get_size()]
+                    self.statusBar.health_point = 0
                 elif kwargs['damage_value'] > 0: # hurt 
                     self.on_hurt = True
                     self.sprite_index = 6
-                else: pass # blocked
+                else: # blocked
+                    pass
 
         self.statusBar.update_surface()
 
-    def handle_sprite_index(self, deltaTime: float):
+    def handle_action(self, deltaTime: float):
         dist_x, dist_y = self.target_pos[0] - self.pos[0], self.target_pos[1] - self.pos[1]
         dist = (dist_x ** 2 + dist_y ** 2) ** 0.5
         on_animate = False
@@ -1379,9 +1439,9 @@ class Character:
             on_animate = True
             self.sprite_index = 0
             shift_rate = 1 / 2.5
-            if self.partical_args[0] + self.partical_args[2] * shift_rate * deltaTime < self.partical_args[2]:
-                for row in range(int(self.partical_args[0]), int(self.partical_args[0] + self.partical_args[2] * shift_rate * deltaTime)):
-                    for col in range(self.partical_args[1]):
+            if self.action_args[0] + self.action_args[2] * shift_rate * deltaTime < self.action_args[2]:
+                for row in range(int(self.action_args[0]), int(self.action_args[0] + self.action_args[2] * shift_rate * deltaTime)):
+                    for col in range(self.action_args[1]):
                         if self.fill_surf.get_at((col, row)) != (0, 0, 0, 0):
                             self.fill_surf.set_at((col, row), (0, 0, 0, 0))
                             if randint(0, 1): self.particleSys.create({'type': 'square', 
@@ -1390,36 +1450,36 @@ class Character:
                                                         'color': (255, 255, 255, 200),
                                                         'alpha_shift_rate': randint(-150, -100), 'width': randint(6, 12), 'width_shift_rate': -12,
                                                         })
-                self.partical_args[0] += self.partical_args[2] * shift_rate * deltaTime
+                self.action_args[0] += self.action_args[2] * shift_rate * deltaTime
             else:
                 self.on_die = False
                 self.alive = False
         
         elif self.on_single_action:
             on_animate = True
-            if not self.partical_args[-1]: # Particals
+            if not self.action_args[-1]: # Particals
                   for _ in range(randint(30, 60)):
-                    distx, disty = self.partical_args[0][0] - self.partical_args[2][0], self.partical_args[0][1] - self.partical_args[2][1]
+                    distx, disty = self.action_args[0][0] - self.action_args[2][0], self.action_args[0][1] - self.action_args[2][1]
                     dist_end, dist_thres = (distx ** 2 + disty ** 2) ** 0.5, 20
                     
-                    for y_shft in range(-int(self.partical_args[5] // 2), int(self.partical_args[5] // 2) + 1):
+                    for y_shft in range(-int(self.action_args[5] // 2), int(self.action_args[5] // 2) + 1):
                         self.particleSys.create({
                             'type': 'square',
-                            'position': (self.partical_args[0][0], self.partical_args[0][1] + y_shft),
+                            'position': (self.action_args[0][0], self.action_args[0][1] + y_shft),
                             'position_shift_rate': (randint(-10, 10), randint(-30, 30)),
                             'lifeTime': 1, 'color': choices([(220, 220, 220, 220), (214, 214, 214, 214), (208, 208, 208, 208)])[0],
                             'alpha_shift_rate': randint(-100, -20),
                             'width': randint(8, 16), 'width_shift_rate': -50,
                             })
                     
-                    self.partical_args[0] = (self.partical_args[0][0] + self.partical_args[3][0] * deltaTime * self.partical_args[4],
-                                             self.partical_args[0][1] + self.partical_args[3][1] * deltaTime * self.partical_args[4])
-                    self.partical_args[4] += self.partical_args[6] * deltaTime
-                    self.partical_args[5] += self.partical_args[7] * deltaTime
-                    if self.partical_args[7] > 0 and abs(dist_end - self.partical_args[-2] / 2) < dist_thres: self.partical_args[7] *= -1
-                    if self.partical_args[3][0] > 0: self.partical_args[-1] = True if self.partical_args[0][0] >= self.partical_args[2][0] else False
-                    elif self.partical_args[3][0] < 0: self.partical_args[-1] = True if self.partical_args[0][0] <= self.partical_args[2][0] else False
-                    if dist_end < dist_thres: self.partical_args[-1] = True
+                    self.action_args[0] = (self.action_args[0][0] + self.action_args[3][0] * deltaTime * self.action_args[4],
+                                             self.action_args[0][1] + self.action_args[3][1] * deltaTime * self.action_args[4])
+                    self.action_args[4] += self.action_args[6] * deltaTime
+                    self.action_args[5] += self.action_args[7] * deltaTime
+                    if self.action_args[7] > 0 and abs(dist_end - self.action_args[-2] / 2) < dist_thres: self.action_args[7] *= -1
+                    if self.action_args[3][0] > 0: self.action_args[-1] = True if self.action_args[0][0] >= self.action_args[2][0] else False
+                    elif self.action_args[3][0] < 0: self.action_args[-1] = True if self.action_args[0][0] <= self.action_args[2][0] else False
+                    if dist_end < dist_thres: self.action_args[-1] = True
             if dist < 10 or (self.pos[0] > self.target_pos[0] and not self.flipx) or (self.pos[0] < self.target_pos[0] and self.flipx):
                 self.on_single_action = False
                 self.target_pos = self.base_pos
@@ -1431,8 +1491,8 @@ class Character:
         elif self.on_strengthen:
             on_animate = True
             self.sprite_index = self.sprite_index + 2.5 * deltaTime if self.sprite_index + 2.5 * deltaTime < 3 else 0
-            for p in ellipse_outline_points(self.partical_args[1], self.partical_args[2]):
-                if randint(0, 1) and p[1] > self.partical_args[2]:
+            for p in ellipse_outline_points(self.action_args[1], self.action_args[2]):
+                if randint(0, 1) and p[1] > self.action_args[2]:
                     self.particleSys.create({'type': 'square', 'position': (self.shad_pos[0] + p[0], self.shad_pos[1] + p[1]), 
                                              'position_shift_rate': (randint(-10, 10), randint(-400, -100)), 'lifeTime': 1,
                                              'color': choices([(220, 220, 220, 220), (214, 214, 214, 214), (208, 208, 208, 208)])[0],
@@ -1440,8 +1500,8 @@ class Character:
                                             #  'color': choices([(220, 220, 220, 220), (214, 214, 214, 214), (208, 208, 208, 208)])[0],
                                              'alpha_shift_rate': randint(-150, -100), 'width': randint(8, 16), 'width_shift_rate': -50,
                                              })
-            if self.partical_args[0] > 0.25: self.on_strengthen = False
-            else: self.partical_args[0] += deltaTime
+            if self.action_args[0] > 0.25: self.on_strengthen = False
+            else: self.action_args[0] += deltaTime
 
         elif self.on_ultimate_action:
             on_animate = True
@@ -1457,30 +1517,31 @@ class Character:
                               'lifeTime': 1, 'color': (0, 0, 0, 255),
                               'alpha_shift_rate': randint(-40, -20),
                               'width': randint(6, 10), 'width_shift_rate': -50}) 
-            elif self.partical_args[0] <= self.partical_args[1]: # Play Animation & Effect
+            elif self.action_args[0] <= self.action_args[1]: # Play Animation & Effect
                 self.sprite_index += (14 * deltaTime) if self.sprite_index + 14 * deltaTime < self.sprite_dim[0] * self.sprite_dim[1] else 0
                 for _ in range(6):
-                    angle = self.partical_args[0] if not self.flipx else -(180 + self.partical_args[0])
+                    angle = self.action_args[0] if not self.flipx else -(180 + self.action_args[0])
                     for _ in range(randint(10, 20)):
-                        for shft_x in range(-int(self.partical_args[2][0] // 2), int(self.partical_args[2][0] // 2) + 1):
+                        for shft_x in range(-int(self.action_args[2][0] // 2), int(self.action_args[2][0] // 2) + 1):
                             self.particleSys.create({
                                   'type': 'square',
-                                  'position': (self.target_pos[0] + self.partical_args[3] * cos(radians(angle)) + shft_x * 6,
-                                               self.target_pos[1] + self.partical_args[3] * sin(radians(angle))),
+                                  'position': (self.target_pos[0] + self.action_args[3] * cos(radians(angle)) + shft_x * 6,
+                                               self.target_pos[1] + self.action_args[3] * sin(radians(angle))),
                                   'position_shift_rate': (randint(-20, 20), randint(-15, -5)),
                                   'lifeTime': 1, 'color': choices([(220, 220, 220, 220), (214, 214, 214, 214), (208, 208, 208, 208)])[0],
                                   #choices([(162, 64, 23, 127), (164, 31, 16, 127), (164, 65, 16, 127)])[0], #choices([(255, 255, 255, 127), (204, 204, 204, 127), (236, 236, 236, 127)])[0], #choices([(153, 0, 0, 127), (244, 229, 93, 127), (242, 228, 123, 127)])[0],
                                   'alpha_shift_rate': randint(-100, -20),
                                   'width': randint(8, 16), 'width_shift_rate': -50,
                                   })
-                    self.partical_args[0] += 100 * deltaTime
-                    if self.partical_args[2][1] > 0:
-                        if self.partical_args[2][0] + 8 * deltaTime >= 10: self.partical_args[2][1] *= -1
-                        else: self.partical_args[2][0] += 8 * deltaTime
-                    else: self.partical_args[2][0] = self.partical_args[2][0] - 8 * deltaTime if self.partical_args[2][0] - 8 * deltaTime >= 1 else 1
-                    self.partical_args[3] = self.partical_args[3] - 50 * deltaTime if self.partical_args[3] - 50 * deltaTime >= 1 else 1
+                    self.action_args[0] += 100 * deltaTime
+                    if self.action_args[2][1] > 0:
+                        if self.action_args[2][0] + 8 * deltaTime >= 10: self.action_args[2][1] *= -1
+                        else: self.action_args[2][0] += 8 * deltaTime
+                    else: self.action_args[2][0] = self.action_args[2][0] - 8 * deltaTime if self.action_args[2][0] - 8 * deltaTime >= 1 else 1
+                    self.action_args[3] = self.action_args[3] - 50 * deltaTime if self.action_args[3] - 50 * deltaTime >= 1 else 1
             else: # Trigger hold back
                 self.eventSys.trigger_event('BattleScene_ShakeScreen')
+                self.eventSys.trigger_event(f'enemy_{self.action_args[-1]}_action', type='damaged', damage_value=99999)
                 self.on_ultimate_action = False
                 self.sprite_index = 0
                 self.target_pos = (450, 562)
@@ -1504,8 +1565,8 @@ class Character:
                 self.sprite_index += 8 * deltaTime
                 match self.search_index:
                     case 1: # explosion particle
-                        if len(self.partical_args[0]):
-                            for pt in self.partical_args[0]:
+                        if len(self.action_args[0]):
+                            for pt in self.action_args[0]:
                                 for _ in range(randint(50, 100)):
                                     self.particleSys.create({'type': 'square', 'position': (pt[0] + randint(-20, 20), pt[1]+ randint(-20, 20)), 'width': randint(12, 24), 'lifeTime': 3, 
                                                              'position_shift_rate': (randint(-120, 120), sin(uniform(0, 6.2832)) * randint(50, 150) + randint(-320, 160)), 
@@ -1643,35 +1704,57 @@ class EnemyParty:
                                        colors={'shield_color': (74, 56, 74), 'health_color': (125, 26, 125), 'health_with_shield_color': (64, 0, 64)})
             self.on_single, self.on_strengthen, self.on_hurt, self.on_die = False, False, False, False
             self.eventSys.register_event_handler(f'enemy_{id_num}_action', self.trigger_action)
-            
+        
+        def caculate_action(self, args: dict, effect: dict = None):
+            '''action value scaling and bias'''
+            if args.get('attack_value', 0) != 0: # (attack_value)
+                args['attack_value'] += self.statusBar.get_status('attack_bias')
+                args['attack_value'] *= self.statusBar.get_status('attack_scaling')
+                args['attack_value'] = int(args['attack_value'] + 0.5)
+
+            if args.get('defence_value', 0) != 0: # (defence_value)
+                args['defence_value'] += self.statusBar.get_status('defence_bias')
+                args['defence_value'] *= self.statusBar.get_status('defence_scaling')
+                args['defence_value'] = int(args['defence_value'] + 0.5)
+                
+            return args
+
         def trigger_action(self, kwargs: dict):
             self.partical_args = []
+            kwargs = self.caculate_action(kwargs, effect=None)
             match kwargs['type']:
                 case 'single':
                     self.on_single = True
                     self.partical_args = [0, kwargs.get('times', 1), kwargs.get('motion_dist', -90)]
                     self.flipx = False if self.partical_args[-1] < 0 else True
                     self.target_pos = (self.pos[0] + self.partical_args[-1], self.pos[1])
-                case 'strengthen':
+                case 'self-defence':
+                    self.statusBar.shield_point += kwargs.get('defence_value')
+                case 'self-strengthen':
                     self.on_strengthen = True
                     self.partical_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
                 case 'damaged':
                     damage_value = abs(kwargs.get('damage_value', 0))
-                    kwargs['damage_value'] = damage_value - (self.statusBar.shield_point if self.statusBar.shield_point <= damage_value else damage_value)
-                    self.statusBar.shield_point -= (damage_value if damage_value <= self.statusBar.shield_point else self.statusBar.shield_point)
-                    self.statusBar.health_point -= (kwargs['damage_value'] if kwargs['damage_value'] <= self.statusBar.health_point else self.statusBar.health_point)
+                    if not kwargs.get('on_hp', False):
+                        kwargs['damage_value'] = damage_value - (self.statusBar.shield_point if self.statusBar.shield_point <= damage_value else damage_value)
+                        self.statusBar.shield_point -= (damage_value if damage_value <= self.statusBar.shield_point else self.statusBar.shield_point)
+                        self.statusBar.health_point -= (kwargs['damage_value'] if kwargs['damage_value'] <= self.statusBar.health_point else self.statusBar.health_point)
+                    else: self.statusBar.health_point -= damage_value
 
                     if self.statusBar.health_point <= 0: # die
                         self.on_die = True
+                        self.statusBar.health_point = 0
                     elif kwargs['damage_value'] > 0: # hurt 
                         self.on_hurt = True
                         self.sprite_index = 3
-                    else: pass # blocked
+                    else: # blocked
+                        pass
 
             self.statusBar.update_surface()
         
         def on_focus(self, mouse_pos: tuple[int, int]):
-            return self.hitbox.collidepoint(mouse_pos)
+            return self.hitbox.collidepoint(mouse_pos) if not self.on_die else False,\
+                (self.hitbox.center[0], (self.hitbox.center[1], self.hitbox.bottom)), (self.statusBar.health_point + self.statusBar.shield_point)
             
         def draw(self, screen: pg.surface, deltaTime: float):
             enemy_surf = self.sprite[int(self.sprite_index)] if not self.flipx else pg.transform.flip(self.sprite[int(self.sprite_index)], True, False)
