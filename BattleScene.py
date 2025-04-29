@@ -257,7 +257,7 @@ class BattleScene:
         self.render(character_on_die)
         
         # Build Deck
-        on_drag = self.deck.build(self.screen, {e_id : enemy.on_focus for e_id, enemy in self.enemy_party.enemies.items()}, userInput, deltaTime)
+        on_drag = self.deck.build(self.screen, {e_id : enemy.on_focus for e_id, enemy in self.enemy_party.enemies.items() if not enemy.on_die}, userInput, deltaTime)
         # if on_drag: self.render_indicators()
 
         # Render Particle

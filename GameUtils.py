@@ -1139,7 +1139,9 @@ class Deck:
         on_drag = False
         mx, my = pg.mouse.get_pos()
         mouse_pos = (mx, my if my < 1060 else 1060)
-        focusing = [(idx, *f(mouse_pos)) for idx, f in focusFuncs.items()]; focusing = [[item[0], item[2], item[3]] for item in focusing if item[1]]
+        focusing = [(idx, *f(mouse_pos)) for idx, f in focusFuncs.items()]
+        enemies = [(item[0], item[2]) for item in focusing]
+        focusing = [[item[0], item[2], item[3]] for item in focusing if item[1]]
         focusing = focusing[0] if focusing else None
         feedback = [card.interact(mouse_pos) for card in self.cards[self.card_index : self.card_index + (self.card_hands + self.card_hands_bias)]]
         dragging = [index for index, value in enumerate(feedback) if value[1]]
@@ -1153,7 +1155,9 @@ class Deck:
         if feedback is not None:
             on_drag, on_pointing = self.cards[feedback].draw(screen, interact=(True, userInput[0], focusing), mouse_pos=mouse_pos, deltaTime=deltaTime) #energe_cost:str = None
             if my < threshold_y: # blit card outline
-                if self.cards[feedback].is_fixed_target: self.draw_card_outline(screen, self.cards[feedback].move_pos)
+                if self.cards[feedback].is_fixed_target: 
+                    self.draw_card_outline(screen, self.cards[feedback].move_pos)
+                    self.cards[feedback].set_targets(enemies)
             else: self.reset_indicator_physics(mx)
             if on_pointing:
                 card_x, card_y = self.cards[feedback].base_pos
@@ -1236,7 +1240,11 @@ class Deck:
                 'self-used': tp[1] == 'self',
                 'on-all-enemies': (tp[0] != 'single') and (tp[1] == 'enemy') and (False not in attr['available'][1:]),
             }
+            self.available_targets = list()
             self.is_fixed_target = True in self.target_type.values()
+
+        def set_targets(self, enemy_ids: list):
+            self.available_targets = enemy_ids
 
         def set_base(self, pos: tuple[int, int]):
             self.base_pos = pos
@@ -1270,23 +1278,42 @@ class Deck:
             return [self.surf.get_rect(center=(self.move_pos[0], self.move_pos[1])).collidepoint(mouse_pos), self.drag]
 
         def execute(self, selected_target:int = None, target_pos:tuple = None, threshold_damage:int = 0):
-            if self.is_fixed_target:
-                print('execute with fixed target:', self.target_type)
+            self.eventSys.trigger_event('character_action', type='damaged', damage_value=self.attack['self'])
+            self.eventSys.trigger_event('character_action', type='self-defence', defence_value=self.defence['self'])
+
+            if self.is_fixed_target: # fixed target
+                enemy_ids = [i[0] for i in self.available_targets]
+                print(f'execute with fixed target: {self.target_type} => targets: {self.available_targets}')
+                if self.target_type['self-used']:
+                    pass # character buff/debuff effects (animation)
+                elif self.target_type['on-all-enemies']:
+                    self.eventSys.trigger_event('character_action', type='enemy-party',
+                                                enemies=enemy_ids, attack_value=self.attack['target'], guardable=self.attack['guardable'],
+                                                animation=False, pos=[(i[1][0], i[1][1][0]) for i in self.available_targets])
+                    for e_id in enemy_ids: self.eventSys.trigger_event(f"enemy_{e_id}_action", type='self-defence', defence_value=self.defence['target'])
+                    pass # enemies buff/debuff effects (non-animation)
+                elif self.target_type['all']: pass ###
                 return
-            if selected_target is not None:
+            if selected_target is not None: # single target
                 if self.attack['target'] != 0:
-                    damage_deal = (self.attack['target'] + self.get_vars('attack_bias')) * self.get_vars('attack_scaling')
-                    if self.title.startswith('Slash') and threshold_damage != 0 and damage_deal >= threshold_damage:
+                    on_kill = (self.attack['target'] + self.get_vars('attack_bias')) * self.get_vars('attack_scaling') >= threshold_damage
+                    if self.title.lower().endswith('slash') and threshold_damage != 0 and on_kill:
                         self.eventSys.trigger_event('character_action', type='ultimate', enemy_id=selected_target, dest=(target_pos[0] - 240, target_pos[1][1] - 180))
                     else:
                         length, way = 240, 1 if randint(0, 1) else -1
                         self.eventSys.trigger_event('character_action', type='single', motion_dist=100,
                                                     guardable=self.attack['guardable'], enemy_id=selected_target, attack_value=self.attack['target'],
                                                     effect_pos1=(target_pos[0] - (way * length // 2), target_pos[1][0] + randint(0, length * 3 // 4)),
-                                                    effect_pos2=(target_pos[0] + (way * length // 2), target_pos[1][0] - randint(0, length * 3 // 4)),)
-                else: # non-attack effect against enemy
-                    pass
-                        
+                                                    effect_pos2=(target_pos[0] + (way * length // 2), target_pos[1][0] - randint(0, length * 3 // 4)),
+                                                    # target debuff
+                                                    )
+                        pass # character buff without animation
+                        pass # character debuff without animation
+                else:
+                    pass # character buff/debuff without animation
+                    pass # enemies buff/debuff with animation but no attack effect
+
+                self.eventSys.trigger_event(f"enemy_{selected_target}_action", type='self-defence', defence_value=self.defence['target'])
 
         def draw(self, screen: pg.surface, interact: tuple[bool, int, list], mouse_pos:tuple[int, int], deltaTime: float, energe_cost:str = None):
             # interact: (on_focus, mouse_state, idx_focusing)
@@ -1374,7 +1401,7 @@ class Character:
         self.action_args = []
         kwargs = self.caculate_action(kwargs, effect=None)
         match kwargs['type']:
-            case 'single': #Attack/Debuff
+            case 'single': #Attack/Buff/Debuff
                 self.on_single_action = True
                 self.shadow_on_follow = True
                 self.target_pos = (self.target_pos[0] + kwargs.get('motion_dist', 100), self.target_pos[1])
@@ -1384,7 +1411,7 @@ class Character:
                 self.action_args = [(dx1, dy1), ((dx1 + dx2) / 2, (dy1 + dy2) / 2), (dx2, dy2), ((dx2 - dx1) / dist, (dy2 - dy1) / dist), # pos1, mid, pos2, vector
                                       kwargs.get('effect_speed', 500), 1, kwargs.get('effect_acclerate', 100), kwargs.get('effect_width_rate', 50), dist, False] # spd, w_rate, spd_arg, w_rate_arg, origin_dist, done
                 self.eventSys.trigger_event(f"enemy_{kwargs['enemy_id']}_action", type='damaged', damage_value=kwargs.get('attack_value', 0), on_hp=not kwargs.get('guardable', True))
-                # debuffing
+                pass # strengthen/weaken target
             case 'ultimate': #Kill
                 self.on_ultimate_action = True
                 self.shadow_on_follow = False
@@ -1396,16 +1423,28 @@ class Character:
                 self.statusBar.shield_point += kwargs.get('defence_value')
             case 'self-strengthen': #Buff
                 self.on_strengthen = True
-                if kwargs.get('strengthen_animation', True):
-                    self.action_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
-                # buffing
+                self.action_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2] if kwargs.get('strengthen_animation', True) else [0] * 3
+                pass # buffing
+            case 'self-weaken': #Debuff
+                pass # debuffing
             case 'enemy-party': # Attack (Debuff ?)
                 self.on_party_action = True
                 self.sprite_index = 9
-                match self.search_index:
-                    case 1: self.action_args = [kwargs.get('pos', []) if kwargs.get('attack_value', 0) != 0 else [],]
-                    case 2: pass
-                    # ...
+                if kwargs.get('animation', False):
+                    match self.search_index:
+                        case 1: self.action_args = [kwargs.get('pos', []) if kwargs.get('attack_value', 0) != 0 else [], kwargs['enemies'], kwargs.get('attack_value', 0), kwargs.get('guardable', True), False]
+                        case 2: pass
+                        # ...
+                else:
+                    if kwargs.get('attack_value', 0) != 0:
+                        self.on_party_action, self.sprite_index = 0, 0
+                        self.on_single_action, self.shadow_on_follow = True, True
+                        self.target_pos = (self.target_pos[0] + kwargs.get('motion_dist', 120), self.target_pos[1])
+                        dx1, dy1 = kwargs.get('effect_pos1', (1000, 530 + randint(-20, 20))); dx2, dy2 = kwargs.get('effect_pos2', (1720, 550 - randint(-20, 20))); 
+                        dist = ((dx2 - dx1) ** 2 + (dy2 - dy1) ** 2) ** 0.5; dist = dist if dist != 0 else 1
+                        self.action_args = [(dx1, dy1), ((dx1 + dx2) / 2, (dy1 + dy2) / 2), (dx2, dy2), ((dx2 - dx1) / dist, (dy2 - dy1) / dist),
+                                            kwargs.get('effect_speed', 600), 1, kwargs.get('effect_acclerate', 120), kwargs.get('effect_width_rate', 40), dist, False]
+                        for e_id in kwargs['enemies']: self.eventSys.trigger_event(f'enemy_{e_id}_action', type='damaged', damage_value=kwargs.get('attack_value', 0), on_hp=not kwargs.get('guardable', True))
             case 'damaged': #DamageTaken/DamageBlocked
                 damage_value = abs(kwargs.get('damage_value', 0))
                 if not kwargs.get('on_hp', False):
@@ -1575,7 +1614,10 @@ class Character:
                                                             })
                     case 2: pass
                     # ...
-            else: self.on_party_action = False
+                if not self.action_args[4]:
+                    for e_id in self.action_args[1]: self.eventSys.trigger_event(f'enemy_{e_id}_action', type='damaged', damage_value=self.action_args[2], on_hp=not self.action_args[3])
+                    self.action_args[4] = True
+            else:  self.on_party_action = False
 
         elif self.on_hurt:
             on_animate = True
@@ -1728,11 +1770,15 @@ class EnemyParty:
                     self.partical_args = [0, kwargs.get('times', 1), kwargs.get('motion_dist', -90)]
                     self.flipx = False if self.partical_args[-1] < 0 else True
                     self.target_pos = (self.pos[0] + self.partical_args[-1], self.pos[1])
+                    pass # strengthen/weaken character
                 case 'self-defence':
                     self.statusBar.shield_point += kwargs.get('defence_value')
                 case 'self-strengthen':
                     self.on_strengthen = True
                     self.partical_args = [0, self.shad_sz[0] // 2, self.shad_sz[1] // 2]
+                    pass # buffing
+                case 'self-weaken':
+                    pass # debuffing
                 case 'damaged':
                     damage_value = abs(kwargs.get('damage_value', 0))
                     if not kwargs.get('on_hp', False):
@@ -1753,8 +1799,7 @@ class EnemyParty:
             self.statusBar.update_surface()
         
         def on_focus(self, mouse_pos: tuple[int, int]):
-            return self.hitbox.collidepoint(mouse_pos) if not self.on_die else False,\
-                (self.hitbox.center[0], (self.hitbox.center[1], self.hitbox.bottom)), (self.statusBar.health_point + self.statusBar.shield_point)
+            return self.hitbox.collidepoint(mouse_pos), (self.hitbox.center[0], (self.hitbox.center[1], self.hitbox.bottom)), (self.statusBar.health_point + self.statusBar.shield_point)
             
         def draw(self, screen: pg.surface, deltaTime: float):
             enemy_surf = self.sprite[int(self.sprite_index)] if not self.flipx else pg.transform.flip(self.sprite[int(self.sprite_index)], True, False)
